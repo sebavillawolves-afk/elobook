@@ -16,8 +16,40 @@ export const contraste = (a, b) => {
   return (x + 0.05) / (y + 0.05);
 };
 
-// Fondo teñido de las fichas: el color de la portada, muy aclarado.
-export const fondoDe = (t) => mezcla(t.color, '#FFFFFF', luminancia(t.color) > 0.4 ? 0.35 : 0.22);
+// Colores y dibujo de un título real sin portada: siempre los mismos para el mismo título.
+const PARES = [['#1B5272', '#F2D6A2'], ['#8C2F45', '#F4B9A7'], ['#1F4A3D', '#F06543'], ['#F6C32C', '#17211E'], ['#54625D', '#DCE9E4'], ['#3D3A78', '#F3B8C8'], ['#E4472B', '#FBE9D7'], ['#2E9C86', '#FFFFFF']];
+function conDibujo(t) {
+  if (t.dibujo) return t;
+  let n = 7;
+  for (const c of t.titulo + t.autor) n = (n * 31 + c.codePointAt(0)) >>> 0;
+  const [color, acento] = PARES[n % PARES.length];
+  return { ...t, color, acento, dibujo: Object.keys(dibujos)[(n >>> 4) % 8], alto: 1.5 };
+}
+
+// Fondo teñido de las fichas: el color de la portada, muy aclarado. Gris si aún no se conoce.
+export function fondoDe(t) {
+  const color = t.color ?? (t.portada ? null : conDibujo(t).color);
+  return color ? mezcla(color, '#FFFFFF', luminancia(color) > 0.4 ? 0.35 : 0.22) : '#EEF3F1';
+}
+
+// Color principal de una portada real: el promedio, con más peso a lo más vivo.
+export async function colorDePortada(url) {
+  const img = new Image();
+  img.crossOrigin = 'anonymous';
+  img.src = url.replace('-M.jpg', '-S.jpg');
+  await img.decode();
+  const c = Object.assign(document.createElement('canvas'), { width: 20, height: 30 }).getContext('2d', { willReadFrequently: true });
+  c.drawImage(img, 0, 0, 20, 30);
+  const d = c.getImageData(0, 0, 20, 30).data;
+  const suma = [0, 0, 0];
+  let total = 0;
+  for (let i = 0; i < d.length; i += 4) {
+    const peso = 8 + Math.max(d[i], d[i + 1], d[i + 2]) - Math.min(d[i], d[i + 1], d[i + 2]);
+    for (let k = 0; k < 3; k++) suma[k] += d[i + k] * peso;
+    total += peso;
+  }
+  return aHex(suma.map((v) => v / total));
+}
 
 const dibujos = {
   olas: (h, c) => [0, 1, 2, 3].map((i) => `<path d="M-10 ${h * 0.56 + i * 26} q27 -24 55 0 t55 0 t55 0 t55 0" fill="none" stroke="${c}" stroke-width="${9 - i * 2}"/>`).join(''),
@@ -41,9 +73,11 @@ function renglones(texto, largo) {
 }
 
 // decorativa: cuando el texto de al lado ya nombra el título.
-export function portada(t, tomo = null, { decorativa = false } = {}) {
+export function portada(t, tomo = null, { decorativa = false, grande = false } = {}) {
   const nombre = decorativa ? '' : `Portada de ${t.titulo}${tomo ? `, tomo ${tomo}` : ''}`;
-  if (t.portada) return `<img class="portada" src="${esc(t.portada)}" alt="${esc(nombre)}" loading="lazy">`;
+  // Si la imagen no carga, app.js la cambia por la dibujada.
+  if (t.portada) return `<img class="portada" src="${esc(grande ? t.portada.replace('-M.jpg', '-L.jpg') : t.portada)}" alt="${esc(nombre)}" data-id="${esc(t.id)}"${tomo === null ? '' : ` data-tomo="${tomo}"`} loading="lazy">`;
+  t = conDibujo(t);
   const h = Math.round(200 * t.alto);
   // En los tomos pares se invierten los colores, para distinguirlos en la repisa.
   const invertir = tomo !== null && tomo % 2 === 0;
@@ -52,6 +86,7 @@ export function portada(t, tomo = null, { decorativa = false } = {}) {
   const tinta = contraste(fondo, '#FFFFFF') >= contraste(fondo, '#17211E') ? '#FFFFFF' : '#17211E';
   const filas = renglones(t.titulo, 12);
   const cuerpo = filas.length > 3 || filas.some((f) => f.length > 11) ? 23 : 27;
+  if (filas.length > 7) filas.splice(7, filas.length, '…');
   const textos = filas.map((f, i) => `<tspan x="14" y="${36 + i * (cuerpo + 2)}">${esc(f)}</tspan>`).join('');
   const numero = tomo === null ? '' : `<rect x="138" y="${h - 58}" width="62" height="58" fill="${tinta}"/><text x="169" y="${h - 17}" text-anchor="middle" font-size="34" font-weight="800" fill="${fondo}">${tomo}</text>`;
   const acceso = decorativa ? 'aria-hidden="true"' : `role="img" aria-label="${esc(nombre)}"`;

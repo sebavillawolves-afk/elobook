@@ -2,7 +2,7 @@
 // Cada libro sale con la misma forma que usa el resto de la app (ver revisarFicha en biblioteca.js).
 
 import { cobertura, esLatino, generosDe, idiomaDe, limpiarSinopsis, limpiarTitulo, norm, parecido, recortar } from './texto.js';
-import { pedirJSON, recordar } from './red.js';
+import { leerCache, pedirJSON, recordar } from './red.js';
 
 const OL = 'https://openlibrary.org';
 const CAMPOS = 'key,title,author_name,author_key,author_alternative_name,cover_i,edition_count,first_publish_year,number_of_pages_median,ratings_average,ratings_count,subject,editions,editions.key,editions.title,editions.language,editions.cover_i,editions.publisher';
@@ -17,7 +17,7 @@ async function nombresEnEspanol(claves) {
   const r = {};
   const faltan = [];
   for (const k of claves) {
-    const n = await recordar(`autor:${k}`, 365, async () => undefined);
+    const n = await leerCache(`autor:${k}`);
     if (n === undefined) faltan.push(k); else r[k] = n;
   }
   for (const k of faltan.slice(0, 6)) {
@@ -152,10 +152,11 @@ export function elegirEdicion(ediciones, titulo) {
 }
 
 // Ficha completa. "original" es la sinopsis tal como viene e "idioma", el de ese texto.
-export const detalleDe = (id) => recordar(`ol:detalle:${id}`, 30, async () => {
+// base: lo que ya se sabe del libro por la búsqueda, para ahorrar una consulta.
+export const detalleDe = (id, conocido = null) => recordar(`ol:detalle:${id}`, (d) => (d?.parcial ? 0.05 : 30), async () => {
   const clave = id.slice(3);
   const [base, obra, ediciones] = await Promise.all([
-    libroPorId(id),
+    conocido ?? libroPorId(id),
     pedirJSON(`${OL}/works/${clave}.json`),
     pedirJSON(`${OL}/works/${clave}/editions.json?limit=500`).then((j) => j.entries ?? []).catch(() => null),
   ]);

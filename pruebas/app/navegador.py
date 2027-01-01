@@ -1,6 +1,7 @@
 """Prueba la app en un navegador real, en celular y computador.
 Requiere Python con playwright. Uso: python3 pruebas/app/navegador.py [carpeta de capturas] [dirección]"""
-import functools, http.server, json, pathlib, sys, threading
+import base64, functools, http.server, json, pathlib, sys, threading
+from urllib.parse import parse_qs, urlparse
 from playwright.sync_api import sync_playwright
 
 RAIZ = pathlib.Path(__file__).resolve().parents[2] / 'app'
@@ -104,10 +105,114 @@ def probar(nav, nombre, opciones):
     assert not errores, errores
     ctx.close(); print(nombre, 'bien')
 
+# ---------- Buscador, con respuestas simuladas de cada fuente ----------
+PIXEL = base64.b64decode('iVBORw0KGgoAAAANSUhEUgAAAAIAAAADCAIAAAA2iEnWAAAAEElEQVR4nGOQsV4BRwzIHAA0YAThCtjVhQAAAABJRU5ErkJggg==')
+def doc(n, titulo, autor='Ana Prado', clave='OL7A', **k):
+    return {'key': f'/works/OL{n}W', 'title': titulo, 'author_name': [autor], 'author_key': [clave], 'edition_count': 9, 'first_publish_year': 2001, 'number_of_pages_median': 320, 'ratings_average': 4.2, 'ratings_count': 50, 'cover_i': n, 'subject': ['Fantasy'], **k}
+FARO = doc(1, 'The Lighthouse', editions={'docs': [{'title': 'El faro dormido', 'language': ['spa'], 'cover_i': 1}]})
+OTRO = doc(2, 'El puerto', cover_i=404)
+INGLES = 'The old lighthouse keeper finds a letter that was written by his own hand. He does not remember it, and the sea is rising.'
+
+def simular(ctx, estado):
+    def responder(ruta):
+        u = urlparse(ruta.request.url); q = {k: v[0] for k, v in parse_qs(u.query).items()}; h = u.netloc
+        estado['pedidos'].append(h + u.path)
+        dar = lambda j, s=200: ruta.fulfill(status=s, body=json.dumps(j), headers={'Access-Control-Allow-Origin': '*', 'Content-Type': 'application/json'})
+        if h == 'covers.openlibrary.org':
+            return ruta.fulfill(status=404) if '404' in u.path else ruta.fulfill(body=PIXEL, headers={'Access-Control-Allow-Origin': '*', 'Content-Type': 'image/png'})
+        if estado.get('caidas'): return ruta.abort()
+        if h == 'es.wikipedia.org':
+            t = q.get('gpssearch', '')
+            paginas = [{'index': 1, 'title': 'El faro dormido', 'description': 'novela de Ana Prado', 'pageprops': {'wikibase_item': 'Q1'}}, {'index': 2, 'title': 'Ana Prado', 'description': 'escritora chilena', 'pageprops': {'wikibase_item': 'Q2'}}] if t.startswith(('el f', 'el pharo')) else []
+            return dar({'query': {'pages': {str(x['index']): x for x in paginas}}})
+        if h == 'www.wikidata.org':
+            return dar({'claims': {'P648': [{'mainsnak': {'datavalue': {'value': 'OL1W' if q.get('entity') == 'Q1' else 'OL7A'}}}]}})
+        if h == 'api.mymemory.translated.net':
+            if estado.get('cuota'): return dar({'responseData': {'translatedText': 'MYMEMORY WARNING: YOU USED ALL'}, 'responseStatus': 200})
+            return dar({'responseData': {'translatedText': 'El viejo farero encuentra una carta <b>escrita</b> por su propia mano.'}, 'responseStatus': 200})
+        if u.path == '/search.json':
+            b = q['q']
+            return dar({'docs': [FARO] if 'OL1W' in b else [OTRO] if 'OL2W' in b else [FARO, OTRO] if 'author_key' in b else [FARO, {**FARO, 'key': '/works/OL3W', 'edition_count': 1}] if b == 'faro dormido' else []})
+        if u.path.endswith('editions.json'): return dar({'entries': [{'title': 'El faro dormido', 'languages': [{'key': '/languages/spa'}], 'publishers': ['Alba'], 'number_of_pages': 311}] if 'OL1W' in u.path else []})
+        return dar({'title': 'The Lighthouse', 'description': INGLES, 'subjects': ['Fantasy'], 'type': {'key': '/type/work'}})
+    ctx.route(lambda u: not u.startswith(URL), responder)
+
+def probar_buscador(nav, nombre, opciones):
+    ctx = nav.new_context(locale='es-CL', timezone_id='America/Santiago', accept_downloads=True, service_workers='block', **opciones)
+    estado = {'pedidos': []}; simular(ctx, estado)
+    p = ctx.new_page(); errores = []
+    p.on('pageerror', lambda e: errores.append(str(e)))
+    def foto(n, larga=False):
+        assert p.evaluate('document.documentElement.scrollWidth <= innerWidth'), 'hay desborde en ' + n
+        if CAPTURAS: p.screenshot(path=str(CAPTURAS / f'{nombre}-{n}.png'), full_page=larga)
+    veces = lambda t: sum(t in x for x in estado['pedidos'])
+
+    # Sugerencias mientras se escribe: no pregunta por cada letra, y trae la portada del primero
+    p.goto(URL); p.locator('.ir-buscar').click(); p.wait_for_selector('#q:focus'); foto('buscar-vacio')
+    p.keyboard.type('el f', delay=40); p.wait_for_selector('.grande:has-text("El faro dormido")')
+    assert veces('wikipedia') == 1, estado['pedidos']
+    p.wait_for_selector('.grande img'); assert p.locator('#q').input_value() == 'el f'
+    assert p.locator('mark').first.inner_text() == 'El'
+    p.wait_for_function("document.querySelector('.buscar-arriba').style.background.includes('rgb')"); foto('sugerencias')
+    p.locator('.fila:has-text("Ana Prado")').click(); p.wait_for_selector('.ejemplar'); foto('autor')
+    p.get_by_role('button', name='Volver').click(); p.wait_for_selector('.grande:has-text("El faro dormido")')
+    assert p.locator('#q').input_value() == 'el f'
+
+    # Quizás quisiste decir
+    p.goto(URL + '#/buscar/el pharo dormido'); p.wait_for_selector('h1:text-is("Quizás quisiste decir")')
+    assert 'El faro dormido' in p.locator('.grande').inner_text() and 'El puerto' in p.locator('#lista').inner_text()
+    p.wait_for_selector('.fila svg.portada'); foto('quizas')  # portada que no carga: se dibuja
+    p.goto(URL + '#/buscar/xyzxyz qwerty'); p.wait_for_selector('#destacado:has-text("No hay resultados para")'); p.wait_for_selector('#lista:has-text("apellido")'); foto('nada')
+
+    # Buscar, sin duplicados, abrir la ficha, traducir y guardar
+    p.goto(URL + '#/buscar'); p.fill('#q', 'faro dormido'); p.keyboard.press('Enter'); p.wait_for_selector('#lista:has-text("Por ahora solo hay libros")')
+    assert p.locator('.grande').count() == 1 and p.locator('.fila').count() == 0
+    p.locator('.grande').click(); p.wait_for_selector('text=Traducido automáticamente'); p.wait_for_selector('.seccion .ejemplar')
+    cuerpo = p.locator('.libro-cuerpo').inner_text()
+    assert '<b>escrita</b>' in cuerpo and '(50 lectores, Open Library)' in cuerpo and '311' in cuerpo and 'Fantasía' in cuerpo, cuerpo
+    p.get_by_role('button', name='Ver texto original').click(); p.wait_for_selector('text=lighthouse keeper')
+    p.get_by_role('button', name='Ver traducción').click()
+    p.get_by_role('button', name='Por leer', exact=True).click(); p.wait_for_selector('[aria-pressed=true]:text-is("Por leer")')
+    p.wait_for_timeout(300); foto('ficha-real', True)
+    assert totales(p) == [0, 1, 0, 0]
+    f = p.evaluate("JSON.parse(localStorage['elobook:biblioteca']).fichas['ol-OL1W']")
+    assert f['titulo'] == 'El faro dormido' and f['traducida'] and f['color'] and f['paginas'] == 311, f
+
+    # Quitar y deshacer conserva los datos
+    p.goto(URL + '#/libro/ol-OL1W'); p.get_by_role('button', name='Quitar de mi biblioteca').click()
+    p.get_by_role('button', name='Deshacer').click(); p.wait_for_selector('[aria-pressed=true]:text-is("Por leer")')
+    assert p.evaluate("JSON.parse(localStorage['elobook:biblioteca']).fichas['ol-OL1W'].titulo") == 'El faro dormido'
+
+    # Respaldo: otro equipo, sin conexión a las fuentes, abre la ficha con su traducción
+    p.goto(URL + '#/respaldo')
+    with p.expect_download() as d: p.get_by_role('button', name='Exportar 1 lectura').click()
+    archivo = d.value.path()
+    ctx2 = nav.new_context(locale='es-CL', service_workers='block', **opciones); estado2 = {'pedidos': [], 'caidas': True}; simular(ctx2, estado2)
+    p2 = ctx2.new_page(); p2.on('pageerror', lambda e: errores.append(str(e)))
+    p2.goto(URL + '#/respaldo'); p2.set_input_files('#archivo', archivo); p2.get_by_role('button', name='Importar', exact=True).click()
+    p2.wait_for_selector('text=Respaldo importado: 1 lectura'); assert totales(p2) == [0, 1, 0, 0]
+    p2.goto(URL + '#/libro/ol-OL1W'); p2.wait_for_selector('text=El viejo farero')
+    p2.goto(URL + '#/buscar/faro'); p2.wait_for_selector('text=Open Library no responde ahora', timeout=60000)
+    assert 'El faro dormido' in p2.locator('.grande').inner_text()
+    if CAPTURAS: p2.screenshot(path=str(CAPTURAS / f'{nombre}-caida.png'))
+    p2.goto(URL + '#/libro/ol-OL9W'); p2.wait_for_selector('text=No pudimos abrir este libro', timeout=60000)
+    # Al volver la fuente, Reintentar funciona. Con la cuota agotada se ve el texto original.
+    estado2.update(caidas=False, cuota=True)
+    p2.goto(URL + '#/libro/ol-OL2W'); p2.wait_for_selector('text=No se pudo traducir por ahora'); assert 'lighthouse keeper' in p2.locator('.sinopsis').inner_text()
+    n = sum('mymemory' in x for x in estado2['pedidos']); assert n == 1, n
+    ctx2.close()
+    chicos = p.evaluate('''() => [...document.querySelectorAll('button, .fila, input')].filter(x => x.offsetParent && x.getBoundingClientRect().height < 44).map(x => x.outerHTML.slice(0, 80))''')
+    assert not chicos, chicos
+    assert not errores, errores
+    ctx.close(); print(nombre, 'buscador bien')
+
 with sync_playwright() as pw:
     nav = pw.chromium.launch()
     c = pw.devices['iPhone 13']
     probar(nav, 'celular', {k: v for k, v in c.items() if k != 'default_browser_type'})
     probar(nav, 'chico', {'viewport': {'width': 320, 'height': 568}, 'has_touch': True, 'is_mobile': True})
     probar(nav, 'computador', {'viewport': {'width': 1280, 'height': 800}})
+    probar_buscador(nav, 'celular', {k: v for k, v in c.items() if k != 'default_browser_type'})
+    probar_buscador(nav, 'chico', {'viewport': {'width': 320, 'height': 568}, 'has_touch': True, 'is_mobile': True})
+    probar_buscador(nav, 'computador', {'viewport': {'width': 1280, 'height': 800}})
     nav.close()

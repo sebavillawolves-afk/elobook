@@ -1,0 +1,11 @@
+const dormir = (ms) => new Promise((r) => setTimeout(r, ms));
+const ver = async (n, url, f) => { const t = Date.now(); try { const r = await fetch(url, { headers: { 'User-Agent': 'Elobook-prueba/0.2 (https://github.com/sebavillawolves-afk/elobook)' }, signal: AbortSignal.timeout(30000) }); const j = await r.json(); console.log('>>', n, r.status, Date.now() - t, JSON.stringify(f(j)).slice(0, 700)); } catch (e) { console.log('>>', n, 'FALLA', e.message, Date.now() - t); } await dormir(1200); };
+const ol = (q, x = {}) => 'https://openlibrary.org/search.json?' + new URLSearchParams({ q, fields: 'key,title,author_name,ratings_count,editions,editions.title,editions.language', lang: 'es', limit: 5, ...x });
+const t = (j) => [j.numFound, j.docs.map((d) => `${d.title}|${d.editions?.docs?.[0]?.title}|${d.editions?.docs?.[0]?.language}|${d.author_name?.[0]}|${d.ratings_count}`)];
+for (const q of ['abitos~ atomicos~', 'abitos~1 atomicos~1', 'title:abitos~1 title:atomicos~1', 'la asitenta~1', 'title:asitenta~1', 'alas sagre~1', 'sapines~2', 'title:sapines~2', 'freida~1 mcfaden~1 asistente~2', 'poeta~1 chilneo~2 sambra~1']) await ver('OL ' + q, ol(q), t);
+await ver('OL asistenta ordenado', ol('title:asitenta~1', { sort: 'readinglog' }), t);
+await ver('OL clave', ol('key:/works/OL274505W'), t);
+await ver('OL clave spa', ol('key:/works/OL274505W language:spa'), t);
+for (const q of ['sambra~1', 'alejandro sambra~1', 'mcfaden~1']) await ver('autores ' + q, 'https://openlibrary.org/search/authors.json?' + new URLSearchParams({ q, limit: 4 }), (j) => j.docs?.map((d) => d.name + d.work_count));
+const w = (x) => 'https://es.wikipedia.org/w/api.php?' + new URLSearchParams({ action: 'query', list: 'search', srlimit: 6, srinfo: 'suggestion|totalhits', srprop: '', format: 'json', origin: '*', ...x });
+for (const q of ['abitos atomicos', 'intitle:abitos~ intitle:atomicos~', 'sapines', 'alejandro sambra', 'alejandro sambra poeta chilneo', 'intitle:alejandro~ intitle:sambra~', 'yuval harari sapines']) await ver('wiki ' + q, w({ srsearch: q }), (j) => [j.query?.searchinfo, j.query?.search?.map((s) => s.title)]);

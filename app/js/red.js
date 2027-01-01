@@ -56,7 +56,7 @@ export async function recordar(clave, dias, calcular) {
     enCurso.set(clave, (async () => {
       try {
         const valor = await calcular();
-        if (valor !== undefined) await guardarCache(clave, valor, dias);
+        if (valor !== undefined) await guardarCache(clave, valor, typeof dias === 'function' ? dias(valor) : dias);
         return valor;
       } finally { enCurso.delete(clave); }
     })());
