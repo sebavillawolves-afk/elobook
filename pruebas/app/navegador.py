@@ -1,6 +1,6 @@
 """Prueba la app en un navegador real, en celular y computador.
 Requiere Python con playwright. Uso: python3 pruebas/app/navegador.py [carpeta de capturas] [dirección]"""
-import base64, functools, http.server, json, pathlib, sys, threading
+import base64, functools, http.server, json, pathlib, sys, threading, time
 from urllib.parse import parse_qs, urlparse
 from playwright.sync_api import sync_playwright
 
@@ -130,6 +130,7 @@ def simular(ctx, estado):
             t = q.get('gpssearch', '')
             paginas = [{'index': 1, 'title': 'El faro dormido', 'description': 'novela de Ana Prado', 'pageprops': {'wikibase_item': 'Q1'}}, {'index': 2, 'title': 'Ana Prado', 'description': 'escritora chilena', 'pageprops': {'wikibase_item': 'Q2'}}] if t.startswith(('el f', 'el pharo')) else []
             return dar({'query': {'pages': {str(x['index']): x for x in paginas}}})
+        if u.path == '/search.json' and estado.get('lenta'): time.sleep(1.5)
         if h == 'itunes.apple.com':
             return dar({'results': [
                 {'trackName': 'El faro dormido', 'artistName': 'Ana Prado', 'trackViewUrl': 'https://books.apple.com/cl/book/id1', 'description': CONTRA},
@@ -255,6 +256,16 @@ def probar_mejoras(nav, nombre, opciones):
     p.locator('.autor a').click(); p.wait_for_selector('h1:text-is("Libros de Ana Prado")')
     p.goto(URL + '#/'); p.wait_for_selector('.ejemplar'); assert p.locator('.repisa').evaluate("e => getComputedStyle(e, '::before').display") == 'none'; foto('inicio-real')
     apretar('.tapa'); p.locator('dialog').get_by_role('button', name='Leído', exact=True).click(); assert totales(p) == [0, 0, 1, 0]
+    assert not errores, errores
+    ctx.close()
+    # Con Open Library lenta, los títulos de Apple aparecen antes y se reemplazan; también se pueden abrir
+    ctx = nav.new_context(locale='es-CL', service_workers='block', **opciones); estado = {'pedidos': [], 'apple': True, 'lenta': True}; simular(ctx, estado)
+    p = ctx.new_page(); p.on('pageerror', lambda e: errores.append(str(e)))
+    p.goto(URL + '#/buscar/faro dormido'); p.wait_for_selector('#destacado:has-text("Completando portadas") .grande svg.portada'); foto('adelanto')
+    assert 'adormit' not in p.locator('.buscar').inner_text()
+    p.wait_for_selector('.grande img'); assert 'Completando' not in p.locator('.buscar').inner_text() and p.locator('.grande').count() == 1
+    p.goto(URL + '#/buscar/prado/autor'); p.wait_for_selector('#destacado:has-text("Completando portadas") .grande'); p.locator('.grande').click()
+    p.wait_for_url('**/libro/ol-OL1W'); p.wait_for_selector('text=Marina vuelve al pueblo')
     assert not errores, errores
     ctx.close(); print(nombre, 'mejoras bien')
 

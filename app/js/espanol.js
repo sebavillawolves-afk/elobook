@@ -51,3 +51,26 @@ export const contraportada = ({ titulo, autor, original }) => recordar(`ap:${nor
   }
   return null;
 });
+
+// Títulos para mostrar mientras responde Open Library: [{ titulo, autor }], sin repetir.
+// Solo en español o inglés, y primero los que están en español.
+export function adelanto(resultados, escrito, soloAutor = false) {
+  const ya = new Set();
+  const r = [];
+  for (const x of resultados) {
+    const titulo = limpiarTitulo(x.trackName);
+    const autor = String(x.artistName ?? '').split(/ & |, /)[0];
+    const idioma = idiomaDe(limpiarSinopsis(x.description));
+    if (!titulo || !autor || OTRA_COSA.test(x.trackName) || !['es', 'en'].includes(idioma)) continue;
+    if (cobertura(escrito, soloAutor ? autor : `${titulo} ${autor}`) < 0.8) continue;
+    const clave = `${claveTitulo(titulo)}|${norm(autor).split(' ').pop()}`;
+    if (ya.has(clave)) continue;
+    ya.add(clave);
+    r.push({ titulo, autor, idioma });
+  }
+  return r.sort((a, b) => (b.idioma === 'es') - (a.idioma === 'es')).slice(0, 12).map(({ titulo, autor }) => ({ titulo, autor }));
+}
+export const adelantar = (escrito, soloAutor = false) => recordar(`ap:lista:${soloAutor ? 'autor' : 'todo'}:${norm(escrito)}`, 7, async () => {
+  const j = await pedirJSON(`https://itunes.apple.com/search?${new URLSearchParams({ term: escrito, country: 'cl', media: 'ebook', limit: 40, ...(soloAutor ? { attribute: 'authorTerm' } : {}) })}`, { intentos: 1, espera: 6000 });
+  return adelanto(j.results ?? [], escrito, soloAutor);
+});
