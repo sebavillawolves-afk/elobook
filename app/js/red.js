@@ -37,6 +37,10 @@ export async function guardarCache(clave, valor, dias = null) {
   memoria.set(clave, x);
   await operar('readwrite', (a) => { a.put(x, clave); });
 }
+export async function olvidar(clave) {
+  memoria.delete(clave);
+  await operar('readwrite', (a) => { a.delete(clave); });
+}
 export async function limpiarCache() {
   await operar('readwrite', (a) => {
     a.openCursor().onsuccess = (e) => {
@@ -66,7 +70,7 @@ export async function recordar(clave, dias, calcular) {
 
 /* ---------- Turnos y consultas ---------- */
 // Tiempo mínimo entre consultas a cada fuente. Open Library admite 1 por segundo.
-const PAUSAS = { 'openlibrary.org': 1050, 'es.wikipedia.org': 120, 'www.wikidata.org': 120, 'api.mymemory.translated.net': 350 };
+const PAUSAS = { 'openlibrary.org': 1050, 'es.wikipedia.org': 120, 'www.wikidata.org': 120, 'api.mymemory.translated.net': 350, 'itunes.apple.com': 600 };
 const ultima = {};
 const dormir = (ms) => new Promise((r) => setTimeout(r, ms));
 async function turno(host) {

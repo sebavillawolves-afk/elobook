@@ -55,7 +55,7 @@ export function variantes(escrito) {
   const r = new Set();
   p.forEach((w, i) => {
     if (w.length < 4) return;
-    const otras = [/^[aeiou]/.test(w) && `h${w}`, w[0] === 'h' && w.slice(1), w[0] === 's' && `z${w.slice(1)}`, w[0] === 's' && /^s[ei]/.test(w) && `c${w.slice(1)}`, /^[zc]/.test(w) && /^(z|c[ei])/.test(w) && `s${w.slice(1)}`, w[0] === 'b' && `v${w.slice(1)}`, w[0] === 'v' && `b${w.slice(1)}`, w[0] === 'y' && `ll${w.slice(1)}`];
+    const otras = [/^[aeiou]/.test(w) && `h${w}`, w[0] === 'h' && w.slice(1), w[0] === 's' && `z${w.slice(1)}`, w[0] === 's' && /^s[ei]/.test(w) && `c${w.slice(1)}`, /^[zc]/.test(w) && /^(z|c[ei])/.test(w) && `s${w.slice(1)}`, w[0] === 'b' && `v${w.slice(1)}`, w[0] === 'v' && `b${w.slice(1)}`, w[0] === 'y' && `ll${w.slice(1)}`, /[aeio]s$/.test(w) && w.length > 5 && `${w.slice(0, -1)}z`, /z$/.test(w) && `${w.slice(0, -1)}s`];
     for (const o of otras) if (o) r.add([...p.slice(0, i), o, ...p.slice(i + 1)].join(' '));
   });
   return [...r].slice(0, 6);
@@ -71,9 +71,10 @@ export function empiezaCon(escrito, texto) {
 export function limpiarTitulo(s) {
   let t = String(s ?? '').replace(/\s+/g, ' ').trim();
   t = t.replace(/\s*[([]\d+\s*\/\s*\d+[)\]]\s*$/, ''); // "[1/2]": tomo de una edición partida
+  if (t === '__None__') return '';
   const partes = t.split(/\s*\/\s*/);
   if (partes.length > 1 && partes[0].length > 2) t = partes[0];
-  t = t.replace(/\s*[([][^()[\]]*[)\]]\s*$/, '').replace(/[\s.:;,]+$/, '') || t;
+  t = t.replace(/\s+[([][^()[\]]*$/, '').replace(/\s*[([][^()[\]]*[)\]]\s*$/, '').replace(/[\s.:;,]+$/, '') || t;
   if (t.length > 4 && t === t.toUpperCase() && t !== t.toLowerCase()) t = t[0] + t.slice(1).toLowerCase();
   return t;
 }
@@ -120,6 +121,7 @@ const SENAS = {
   fr: 'le la les de des et en un une dans qui que pour est sur son sa avec du au ne pas',
   pt: 'o a os as de que e em um uma por com para seu sua é não do da dos das no na ao',
   it: 'il la i gli le di che e in un una per con è del della si non suo sua nel da',
+  ca: 'el la els les de i que en un una per amb és seva seu del al dels com més però va són on aquest aquesta no',
   de: 'der die das und in den von zu mit ist ein eine dem im nicht sich auf für er sie',
 };
 const LISTAS = Object.entries(SENAS).map(([id, t]) => [id, new Set(t.split(' '))]);

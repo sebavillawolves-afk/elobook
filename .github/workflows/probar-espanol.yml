@@ -1,0 +1,21 @@
+name: Probar fuentes en español
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  probar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install -q playwright && playwright install --with-deps chromium > /dev/null
+      - run: python3 pruebas/espanol/app.py
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: capturas
+          path: capturas

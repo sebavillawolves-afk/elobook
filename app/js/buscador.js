@@ -3,7 +3,7 @@
 
 import { claveTitulo, cobertura, empiezaCon, norm, palabras, parecido, variantes } from './texto.js';
 import { pedirJSON, recordar } from './red.js';
-import { buscarAutor, buscarLibros, libroPorId, obrasDeAutor } from './openlibrary.js';
+import { buscarAutores, buscarLibros, libroPorId, obrasDeAutor } from './openlibrary.js';
 
 /* ---------- Lo propio ---------- */
 // titulos: lo guardado y las series del catálogo. Responde al instante.
@@ -80,7 +80,27 @@ export async function libroDeArticulo(a) {
 }
 export async function claveDeAutor({ titulo, wikidata }) {
   const numeros = wikidata ? await numeroOL(wikidata).catch(() => []) : [];
-  return numeros.find((n) => /^OL\d+A$/.test(n)) ?? buscarAutor(titulo);
+  return numeros.find((n) => /^OL\d+A$/.test(n)) ?? (await buscarAutores(titulo))[0]?.clave ?? null;
+}
+// Del nombre escrito, aunque tenga errores, al autor. Devuelve { clave, nombre, otros } o null.
+export async function encontrarAutor(escrito) {
+  const autores = await buscarAutores(escrito);
+  const [mejor, ...otros] = autores;
+  const intentar = (x) => x.catch(() => []);
+  // "marques" por "marquez": si corregido lleva a alguien mucho más leído, es él.
+  if (!(mejor?.lectores >= 300)) for (const v of variantes(escrito).slice(0, 3)) {
+    const a = (await intentar(buscarAutores(v)))[0];
+    if (a?.lectores >= 200 && a.lectores > 10 * (mejor?.lectores ?? 0)) return { ...a, otros: autores };
+  }
+  const q = norm(escrito);
+  if (mejor?.lectores >= 20) return { ...mejor, otros };
+  for (const buscar of [() => sugerencias(escrito), async () => (await Promise.all(variantes(escrito).map((v) => intentar(sugerencias(v))))).flat(), () => articulos(escrito)]) {
+    const a = (await intentar(buscar())).filter((x) => x.tipo === 'autor').map((x) => [parecidoAutor(q, x.titulo), x]).sort((x, y) => y[0] - x[0])[0];
+    if (!a || a[0] < 0.78) continue;
+    const clave = await claveDeAutor(a[1]);
+    if (clave) return { clave, nombre: a[1].titulo, otros: autores.filter((x) => x.clave !== clave) };
+  }
+  return mejor ? { ...mejor, otros } : null;
 }
 
 /* ---------- Búsqueda completa ---------- */
