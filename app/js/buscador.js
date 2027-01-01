@@ -86,14 +86,14 @@ export async function claveDeAutor({ titulo, wikidata }) {
 export async function encontrarAutor(escrito) {
   const autores = await buscarAutores(escrito);
   const [mejor, ...otros] = autores;
-  if (mejor?.lectores >= 20) return { ...mejor, otros };
   const intentar = (x) => x.catch(() => []);
-  // "marques" por "marquez": si corregido lleva a alguien muy leído, es él.
-  for (const v of variantes(escrito).slice(0, 3)) {
+  // "marques" por "marquez": si corregido lleva a alguien mucho más leído, es él.
+  if (!(mejor?.lectores >= 300)) for (const v of variantes(escrito).slice(0, 3)) {
     const a = (await intentar(buscarAutores(v)))[0];
-    if (a?.lectores >= 200) return { ...a, otros: autores };
+    if (a?.lectores >= 200 && a.lectores > 10 * (mejor?.lectores ?? 0)) return { ...a, otros: autores };
   }
   const q = norm(escrito);
+  if (mejor?.lectores >= 20) return { ...mejor, otros };
   for (const buscar of [() => sugerencias(escrito), async () => (await Promise.all(variantes(escrito).map((v) => intentar(sugerencias(v))))).flat(), () => articulos(escrito)]) {
     const a = (await intentar(buscar())).filter((x) => x.tipo === 'autor').map((x) => [parecidoAutor(q, x.titulo), x]).sort((x, y) => y[0] - x[0])[0];
     if (!a || a[0] < 0.78) continue;

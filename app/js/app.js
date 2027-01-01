@@ -482,9 +482,19 @@ async function buscarPorAutor(texto, ref) {
       const clave = ref.startsWith('OL') ? ref : await claveDeAutor({ titulo: texto, wikidata: ref });
       if (clave) a = { clave, nombre: texto, otros: [] };
     } else a = await encontrarAutor(texto);
-    const obras = a ? await obrasDeAutor(a.clave) : [];
-    ver(obras);
-    Object.assign(b, { autor: a?.nombre ?? texto, otros: a?.otros, items: obras.map((l) => ({ t: catalogo.get(l.id) })) });
+    const mostrar = (obras) => {
+      ver(obras);
+      Object.assign(b, { autor: a?.nombre ?? texto, otros: a?.otros, fase: 'listo', items: obras.map((l) => ({ t: catalogo.get(l.id) })) });
+      if (busqueda === b) pintarBusqueda();
+    };
+    const primeras = a ? await obrasDeAutor(a.clave) : [];
+    mostrar(primeras);
+    // Si tiene muchos libros, el resto se agrega al final sin mover lo que ya se ve.
+    if (primeras.length >= 15) {
+      const ya = new Set(primeras.map((l) => l.id));
+      mostrar([...primeras, ...(await obrasDeAutor(a.clave, 100).catch(() => [])).filter((l) => !ya.has(l.id) && !primeras.some((x) => norm(x.titulo) === norm(l.titulo)))]);
+    }
+    return;
   } catch (e) { console.warn(e); b.falla = true; }
   b.fase = 'listo';
   if (busqueda === b) pintarBusqueda();

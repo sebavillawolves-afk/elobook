@@ -121,7 +121,7 @@ export const buscarLibros = (escrito) => recordar(`ol2:buscar:${norm(escrito)}`,
   const q = limpia(escrito);
   if (!q) return { buenos: [], dudosos: [] };
   const isbn = escrito.replace(/[\s-]/g, '');
-  const libros = await enEspanolOIngles({ q: /^(\d{13}|\d{9}[\dXx])$/.test(isbn) ? `isbn:${isbn}` : q, limit: 40 }, escrito, 5);
+  const libros = await enEspanolOIngles({ q: /^(\d{13}|\d{9}[\dXx])$/.test(isbn) ? `isbn:${isbn}` : q, limit: 30 }, escrito, 4);
   const lista = ordenar(sinDuplicados(libros), escrito);
   const esIsbn = /^\d{9,13}[Xx]?$/.test(isbn);
   const vale = (l) => esIsbn || contiene(escrito, todo(l));
@@ -134,8 +134,9 @@ export const libroPorId = (id) => recordar(`ol:libro:${id}`, 30, async () => {
   return d ? (await terminar([libroDe(d)]))[0] : null;
 });
 
-export const obrasDeAutor = (clave) => recordar(`ol2:obras:${clave}`, 30, async () => {
-  const libros = await enEspanolOIngles({ q: `author_key:${clave}`, sort: 'editions', limit: 100 }, '', 8);
+// 40 obras llegan en unos 4 segundos y 100 en unos 10.
+export const obrasDeAutor = (clave, cuantas = 40) => recordar(`ol2:obras:${clave}:${cuantas}`, 30, async () => {
+  const libros = await enEspanolOIngles({ q: `author_key:${clave}`, sort: 'editions', limit: cuantas }, '', 8);
   // Primero lo que existe en español y es más leído.
   const nota = (l) => popular(l) + (l.espanol ? 0.6 : 0) + (l.portada ? 0.3 : 0);
   return terminar(sinDuplicados(libros).sort((a, b) => nota(b) - nota(a)).slice(0, 60));
