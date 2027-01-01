@@ -1,18 +1,15 @@
 {
  "MyMemory": {
   "textos": [
-   "Ren, de diecisiete años, tiene una regla: nunca quedarse en la misma ciudad durante más de un mes. Pero cuando una misteriosa chica afirma que puede ver la maldición que lo persigue, se ve arrastrado a una guerra centenaria entre clanes rivales. Para sobrevivir, tendrá que confiar en la última persona en la que debería confiar.",
+   "Ren, de diecisiete años, tiene una regla: nunca quedarse en la misma ciudad durante más de un mes. Pero cuando una misteriosa chica afirma que puede ver la maldición que lo persigue, se ve arrastrado a una guerra centenaria entre clanes rivales. Para sobrevivir, tendrá que confiar en la última persona en la que debería hacerlo.",
    "Después de que su hermana desaparezca sin dejar rastro, la detective Clara Voss vuelve al pueblo pesquero en el que juró que nunca volvería a poner un pie. Los lugareños se muestran reticentes, el jefe de policía oculta algo y la marea sigue devolviendo cosas que debían permanecer enterradas.",
    "El equipo de baloncesto del instituto no ha ganado ni un solo partido en tres años. Aquí entra en juego Daichi, un estudiante nuevo de carácter impulsivo que nunca ha tocado un balón en su vida. Solo se apuntó para impresionar a la hija del entrenador, pero pronto es él quien se queda hasta tarde para practicar sus tiros.",
-   "En un reino donde se grava la magia y los dragones se crían como ganado, un aprendiz sin blanca firma por accidente un contrato con el demonio más buscado del país. ¿Qué podría salir mal?",
-   "Ganadora del Premio Nacional del Libro, esta apasionante saga familiar sigue a cuatro generaciones de mujeres que construyen, pierden y reconstruyen una panadería a la sombra de la guerra. Tierna, divertida e inflexible, plantea qué les debemos a quienes nos precedieron.",
+   "En un reino donde se grava la magia y los dragones se crían como ganado, un aprendiz sin un céntimo firma por error un contrato con el demonio más buscado del país. ¿Qué podría salir mal?",
+   "Ganadora del Premio Nacional del Libro, esta apasionante saga familiar sigue a cuatro generaciones de mujeres que construyen, pierden y vuelven a construir una panadería a la sombra de la guerra. Tierna, divertida e inflexible, plantea qué les debemos a quienes nos precedieron.",
    "Mei trabaja en una oficina de día y es una artista de webcómics anónima de noche. Su frío y perfeccionista jefe resulta ser su mayor admirador, y no tiene ni idea de quién es ella. (Incluye un capítulo único)."
   ],
   "segundosPorTexto": 4.8,
   "carga": 0
- },
- "Opus-MT": {
-  "error": "Unable to load weights from pytorch checkpoint file for '/home/runner/.cache/huggingface/hub/models--Helsinki-NLP--opus-mt-en-es/snapshots/49bb1e36b5aa78a5230b929667af95b4a4b66201/pytorch_model.bin' at '/home/runner/.cache/huggingface/hub/models--Helsinki-NLP--opus-mt-en-es/snapshots/49bb1e36b5aa78a"
  },
  "Opus-MT grande": {
   "textos": [
@@ -23,25 +20,34 @@
    "Ganadora del Premio Nacional del Libro, esta saga familiar sigue a cuatro generaciones de mujeres a medida que construyen, pierden y reconstruyen una panadería a la sombra de la guerra. Tierno, divertido e inquebrantable, nos pregunta qué debemos a los que vinieron antes que nosotros.",
    "Mei es una oficinista de día y una artista webcómic anónima de noche. Su jefe frío y perfeccionista resulta ser su mayor fan, y él no tiene idea de quién es ella. (Incluye one-shot.)"
   ],
-  "segundosPorTexto": 3.7,
-  "carga": 6
+  "segundosPorTexto": 2.4,
+  "carga": 10
  },
  "M2M100 1.2B (modelo de Cloudflare)": {
   "textos": [
    "Ren, de 17 años, tiene una regla: nunca permanezca en la misma ciudad por más de un mes. Pero cuando una misteriosa chica afirma que puede ver la maldición que le sigue, se encuentra arrastrado a una guerra de siglos entre clans rivales. Para sobrevivir, tendrá que confiar en la última persona que debe.",
-   "Después de que su hermana desaparezca sin rastro, la detective Clara Voss regresa a la aldea de pescadores que juró que nunca volvería a entrar. Los locales están apegados a los labios, el jefe de policía esconde algo, y la marea continúa trayendo cosas que estaban destinadas a permanecer enterradas.",
+   "Después de que su hermana desaparezca sin rastro, la detective Clara Voss regresa a la aldea de pescadores que juró que nunca volvería a entrar. Los locales están apretados, el jefe de policía esconde algo, y la marea continúa trayendo cosas que estaban destinadas a permanecer enterradas.",
    "El equipo de baloncesto de la escuela secundaria no ha ganado un solo partido en tres años. Entra en Daichi, un estudiante de transferencia caliente que nunca ha tocado una pelota en su vida. Sólo se unió para impresionar a la hija del entrenador, pero pronto es el que se queda tarde para practicar sus disparos.",
    "En un reino donde la magia es impuesta y los dragones se mantienen como ganado, un aprendiz roto firma accidentalmente un contrato con el demonio más buscado de la tierra. ¿Qué es lo que podría ir mal?",
    "Ganadora del Premio Nacional del Libro, esta extensa saga familiar sigue a cuatro generaciones de mujeres mientras construyen, pierden y reconstruyen una panadería a la sombra de la guerra. Tendente, divertido e ineludible, pregunta lo que debemos a los que vinieron antes de nosotros.",
    "Mei es una trabajadora de oficina por el día y una artista anónima de cómics por la noche. Su jefe frío y perfeccionista sucede a ser su mayor fan, y él no tiene idea de quién es ella. (Incluye un solo disparo)"
   ],
-  "segundosPorTexto": 66.6,
-  "carga": 88
+  "segundosPorTexto": 5.6,
+  "carga": 123
  },
  "NLLB 600M": {
-  "error": "I/O error: IO Error: No space left on device (os error 28)"
+  "textos": [
+   "Ren, de diecisiete años, tiene una regla: nunca permanezca en la misma ciudad más de un mes. Pero cuando una misteriosa chica dice que puede ver la maldición que le sigue, se encuentra arrastrado a una guerra de siglos entre clanes rivales. Para sobrevivir, tendrá que confiar en la última persona que debería.",
+   "Después de que su hermana desaparezca sin dejar rastro, la detective Clara Voss regresa al pueblo de pescadores donde juró que nunca volvería a pisar. Los lugareños están apegados, el jefe de policía esconde algo, y la marea sigue traciendo cosas que estaban destinadas a permanecer enterradas.",
+   "El equipo de baloncesto de la escuela secundaria no ha ganado un solo partido en tres años. Entra Daichi, un estudiante de transferencia con la cabeza caliente que nunca ha tocado una pelota en su vida. Sólo se unió para impresionar a la hija del entrenador, pero pronto es el que se queda hasta tarde para practicar sus tiros.",
+   "En un reino donde se impone impuestos a la magia y se mantienen dragones como ganado, un aprendiz arruinado firma accidentalmente un contrato con el demonio más buscado en el país. ¿Qué podría ir mal?",
+   "Ganadora del Premio Nacional del Libro, esta saga familiar sigue a cuatro generaciones de mujeres mientras construyen, pierden y reconstruyen una panadería en la sombra de la guerra. Tenda, divertida e inquebrantable, pregunta lo que debemos a los que vinieron antes que nosotros.",
+   "Mei es una trabajadora de oficina de día y una artista anónima de cómics web de noche. Su jefe frío y perfeccionista resulta ser su mayor fanático, y no tiene idea de quién es ella. (Incluye un disparo.)"
+  ],
+  "segundosPorTexto": 12.3,
+  "carga": 21
  },
  "Argos": {
-  "error": "[Errno 28] No space left on device"
+  "error": "Cannot use ``weights_only=True`` with a checkpoint that is not in the zipfile format, such as one saved before PyTorch 1.6 or with ``_use_new_zipfile_serialization=False``. If the file is from a trusted source, load it with ``weights_only=False`` and re-save it with ``torch.save``. In PyTorch 2.6, w"
  }
 }
