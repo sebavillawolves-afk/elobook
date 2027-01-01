@@ -36,7 +36,7 @@ export function fondoDe(t) {
 export async function colorDePortada(url) {
   const img = new Image();
   img.crossOrigin = 'anonymous';
-  img.src = url.replace('-M.jpg', '-S.jpg');
+  img.src = url; // la misma que ya se muestra, para no bajar otra
   await img.decode();
   const c = Object.assign(document.createElement('canvas'), { width: 20, height: 30 }).getContext('2d', { willReadFrequently: true });
   c.drawImage(img, 0, 0, 20, 30);
@@ -75,8 +75,12 @@ function renglones(texto, largo) {
 // decorativa: cuando el texto de al lado ya nombra el título.
 export function portada(t, tomo = null, { decorativa = false, grande = false } = {}) {
   const nombre = decorativa ? '' : `Portada de ${t.titulo}${tomo ? `, tomo ${tomo}` : ''}`;
+  // Mientras baja se ve el título y, en las fichas, la versión chica que ya se tenía.
+  const filasEspera = renglones(t.titulo, 13).slice(0, 7).map((f, i) => `<tspan x="14" y="${40 + i * 27}">${esc(f)}</tspan>`).join('');
+  const espera = `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 300"><text font-family="system-ui,sans-serif" font-size="22" font-weight="700" fill="#54625D">${filasEspera}</text></svg>`).replace(/'/g, '%27')}")`;
+  const detras = grande ? `url("${t.portada}"),${espera}` : espera;
   // Si la imagen no carga, app.js la cambia por la dibujada.
-  if (t.portada) return `<img class="portada" src="${esc(grande ? t.portada.replace('-M.jpg', '-L.jpg') : t.portada)}" alt="${esc(nombre)}" data-id="${esc(t.id)}"${tomo === null ? '' : ` data-tomo="${tomo}"`} loading="lazy">`;
+  if (t.portada) return `<img class="portada" src="${esc(grande ? t.portada.replace('-M.jpg', '-L.jpg') : t.portada)}" alt="${esc(nombre)}" data-id="${esc(t.id)}"${tomo === null ? '' : ` data-tomo="${tomo}"`} style="background-image:${esc(detras)}" draggable="false" ${grande ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async">`;
   t = conDibujo(t);
   const h = Math.round(200 * t.alto);
   // En los tomos pares se invierten los colores, para distinguirlos en la repisa.

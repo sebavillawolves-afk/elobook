@@ -113,6 +113,9 @@ def doc(n, titulo, autor='Ana Prado', clave='OL7A', **k):
     return {'key': f'/works/OL{n}W', 'title': titulo, 'author_name': [autor], 'author_key': [clave], 'edition_count': 9, 'first_publish_year': 2001, 'number_of_pages_median': 320, 'ratings_average': 4.2, 'ratings_count': 50, 'cover_i': n, 'subject': ['Fantasy'], **k}
 FARO = doc(1, 'The Lighthouse', editions={'docs': [{'title': 'El faro dormido', 'language': ['spa'], 'cover_i': 1}]})
 OTRO = doc(2, 'El puerto', cover_i=404)
+FRANCES = doc(5, 'Le phare endormi', language=['fre'])
+CATALAN = doc(6, 'El far adormit', language=['cat'])
+CONTRA = '«Una joya.» <b>El Diario</b><br /><br />Marina vuelve al pueblo para cuidar el faro que dejó su padre, y descubre que alguien escribe por las noches en el libro de guardia.<br /><br />La crítica ha dicho:<br /><br />«Brillante.»'
 INGLES = 'The old lighthouse keeper finds a letter that was written by his own hand. He does not remember it, and the sea is rising.'
 
 def simular(ctx, estado):
@@ -127,6 +130,12 @@ def simular(ctx, estado):
             t = q.get('gpssearch', '')
             paginas = [{'index': 1, 'title': 'El faro dormido', 'description': 'novela de Ana Prado', 'pageprops': {'wikibase_item': 'Q1'}}, {'index': 2, 'title': 'Ana Prado', 'description': 'escritora chilena', 'pageprops': {'wikibase_item': 'Q2'}}] if t.startswith(('el f', 'el pharo')) else []
             return dar({'query': {'pages': {str(x['index']): x for x in paginas}}})
+        if h == 'itunes.apple.com':
+            return dar({'results': [
+                {'trackName': 'El faro dormido', 'artistName': 'Ana Prado', 'trackViewUrl': 'https://books.apple.com/cl/book/id1', 'description': CONTRA},
+                {'trackName': 'El far adormit', 'artistName': 'Ana Prado', 'trackViewUrl': 'https://books.apple.com/cl/book/id2', 'description': 'La Marina torna al poble.'}] if estado.get('apple') else []})
+        if u.path == '/search/authors.json':
+            return dar({'docs': [{'key': 'OL8A', 'name': 'Luis Prado', 'readinglog_count': 2, 'work_count': 3, 'top_work': 'Otro'}, {'key': 'OL7A', 'name': 'Ana Prado', 'readinglog_count': 90, 'work_count': 2, 'top_work': 'El faro dormido'}] if 'prado' in q['q'].lower() else []})
         if h == 'www.wikidata.org':
             return dar({'claims': {'P648': [{'mainsnak': {'datavalue': {'value': 'OL1W' if q.get('entity') == 'Q1' else 'OL7A'}}}]}})
         if h == 'api.mymemory.translated.net':
@@ -134,7 +143,7 @@ def simular(ctx, estado):
             return dar({'responseData': {'translatedText': 'El viejo farero encuentra una carta <b>escrita</b> por su propia mano.'}, 'responseStatus': 200})
         if u.path == '/search.json':
             b = q['q']
-            return dar({'docs': [FARO] if 'OL1W' in b else [OTRO] if 'OL2W' in b else [FARO, OTRO] if 'author_key' in b else [FARO, {**FARO, 'key': '/works/OL3W', 'edition_count': 1}] if b == 'faro dormido' else []})
+            return dar({'docs': [FARO] if 'OL1W' in b else [OTRO] if 'OL2W' in b else [FARO, OTRO, FRANCES, CATALAN] if 'author_key' in b else [FARO, {**FARO, 'key': '/works/OL3W', 'edition_count': 1}] if b == 'faro dormido' else []})
         if u.path.endswith('editions.json'): return dar({'entries': [{'title': 'El faro dormido', 'languages': [{'key': '/languages/spa'}], 'publishers': ['Alba'], 'number_of_pages': 311}] if 'OL1W' in u.path else []})
         return dar({'title': 'The Lighthouse', 'description': INGLES, 'subjects': ['Fantasy'], 'type': {'key': '/type/work'}})
     ctx.route(lambda u: not u.startswith(URL), responder)
@@ -156,7 +165,9 @@ def probar_buscador(nav, nombre, opciones):
     p.wait_for_selector('.grande img'); assert p.locator('#q').input_value() == 'el f'
     assert p.locator('mark').first.inner_text() == 'El'
     p.wait_for_function("document.querySelector('.buscar-arriba').style.background.includes('rgb')"); foto('sugerencias')
-    p.locator('.fila:has-text("Ana Prado")').click(); p.wait_for_selector('.ejemplar'); foto('autor')
+    p.locator('.fila:has-text("Ana Prado")').click(); p.wait_for_selector('h1:text-is("Libros de Ana Prado")'); foto('autor')
+    assert 'phare' not in p.locator('.buscar').inner_text() and 'adormit' not in p.locator('.buscar').inner_text(), 'aparecen libros en otros idiomas'
+    assert p.locator('.modos [aria-pressed=true]').inner_text() == 'Solo autor'
     p.get_by_role('button', name='Volver').click(); p.wait_for_selector('.grande:has-text("El faro dormido")')
     assert p.locator('#q').input_value() == 'el f'
 
@@ -209,6 +220,44 @@ def probar_buscador(nav, nombre, opciones):
     assert not errores, errores
     ctx.close(); print(nombre, 'buscador bien')
 
+def probar_mejoras(nav, nombre, opciones):
+    '''Contraportada en español, autor, mantener apretado, descargas e Inicio sin línea.'''
+    ctx = nav.new_context(locale='es-CL', timezone_id='America/Santiago', service_workers='block', **opciones)
+    estado = {'pedidos': [], 'apple': True}; simular(ctx, estado)
+    p = ctx.new_page(); errores = []; p.on('pageerror', lambda e: errores.append(str(e)))
+    def foto(n):
+        assert p.evaluate('document.documentElement.scrollWidth <= innerWidth'), 'hay desborde en ' + n
+        if CAPTURAS: p.screenshot(path=str(CAPTURAS / f'{nombre}-{n}.png'))
+    veces = lambda t: sum(t in x for x in estado['pedidos'])
+    def esperar(js):
+        for _ in range(100):
+            if p.evaluate(js): return
+            p.wait_for_timeout(100)
+        raise AssertionError('no se cumplió: ' + js[:90])
+    def apretar(sel):
+        c = p.locator(sel).first.bounding_box(); p.mouse.move(c['x'] + 20, c['y'] + 30); p.mouse.down(); p.wait_for_selector('dialog[open]'); p.mouse.up(); p.wait_for_timeout(80)
+        assert p.locator('dialog[open]').count() == 1, 'la ventana se cerró al soltar'
+
+    # Por autor: se escribe solo el apellido y se ofrecen los otros con ese nombre
+    p.goto(URL + '#/buscar'); p.get_by_role('button', name='Solo autor').click(); p.fill('#q', 'prado'); p.keyboard.press('Enter')
+    p.wait_for_selector('h1:text-is("Libros de Ana Prado")'); assert 'Luis Prado' in p.locator('#lista').inner_text(); foto('por-autor')
+    # Mantener apretada la portada guarda sin abrir la ficha, y la descarga queda hecha
+    antes = p.url; apretar('.grande'); foto('apretada'); assert p.url == antes
+    p.locator('dialog').get_by_role('button', name='Leyendo', exact=True).click(); p.wait_for_selector('.grande .estado-ya:text-is("Leyendo")')
+    esperar('''async () => { const b = await new Promise(r => { const q = indexedDB.open('elobook-cache'); q.onsuccess = () => r(q.result) }); return await new Promise(r => { const q = b.transaction('datos').objectStore('datos').get('ficha:ol-OL1W'); q.onsuccess = () => r(Boolean(q.result?.valor?.t && q.result.vence === null)) }) }''')
+    esperar("async () => (await (await caches.open('elobook-portadas-guardadas')).keys()).length === 2")
+    # Un toque normal sigue abriendo la ficha: texto de la editorial, justificado y sin traducir
+    estado['caidas'] = True; n = len([x for x in estado['pedidos'] if 'covers' not in x]); p.reload(); p.goto(URL + '#/libro/ol-OL1W'); p.wait_for_selector('text=Marina vuelve al pueblo')
+    t = p.locator('.libro-cuerpo').inner_text(); assert 'joya' not in t and 'Brillante' not in t and 'Ver en Apple Books' in t and '311' in t, t
+    assert p.locator('.sinopsis').evaluate('e => getComputedStyle(e).textAlign') == 'justify' and veces('mymemory') == 0
+    assert len([x for x in estado['pedidos'] if 'covers' not in x]) == n, 'la ficha descargada volvió a pedir datos'
+    foto('contraportada'); estado['caidas'] = False
+    p.locator('.autor a').click(); p.wait_for_selector('h1:text-is("Libros de Ana Prado")')
+    p.goto(URL + '#/'); p.wait_for_selector('.ejemplar'); assert p.locator('.repisa').evaluate("e => getComputedStyle(e, '::before').display") == 'none'; foto('inicio-real')
+    apretar('.tapa'); p.locator('dialog').get_by_role('button', name='Leído', exact=True).click(); assert totales(p) == [0, 0, 1, 0]
+    assert not errores, errores
+    ctx.close(); print(nombre, 'mejoras bien')
+
 with sync_playwright() as pw:
     nav = pw.chromium.launch()
     c = pw.devices['iPhone 13']
@@ -218,4 +267,7 @@ with sync_playwright() as pw:
     probar_buscador(nav, 'celular', {k: v for k, v in c.items() if k != 'default_browser_type'})
     probar_buscador(nav, 'chico', {'viewport': {'width': 320, 'height': 568}, 'has_touch': True, 'is_mobile': True})
     probar_buscador(nav, 'computador', {'viewport': {'width': 1280, 'height': 800}})
+    probar_mejoras(nav, 'celular', {k: v for k, v in c.items() if k != 'default_browser_type'})
+    probar_mejoras(nav, 'chico', {'viewport': {'width': 320, 'height': 568}, 'has_touch': True, 'is_mobile': True})
+    probar_mejoras(nav, 'computador', {'viewport': {'width': 1280, 'height': 800}})
     nav.close()

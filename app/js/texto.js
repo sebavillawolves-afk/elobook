@@ -120,6 +120,7 @@ const SENAS = {
   fr: 'le la les de des et en un une dans qui que pour est sur son sa avec du au ne pas',
   pt: 'o a os as de que e em um uma por com para seu sua é não do da dos das no na ao',
   it: 'il la i gli le di che e in un una per con è del della si non suo sua nel da',
+  ca: 'el la els les de i que en un una per amb és seva seu del al dels com més però va són on aquest aquesta no',
   de: 'der die das und in den von zu mit ist ein eine dem im nicht sich auf für er sie',
 };
 const LISTAS = Object.entries(SENAS).map(([id, t]) => [id, new Set(t.split(' '))]);

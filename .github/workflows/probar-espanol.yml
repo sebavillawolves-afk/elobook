@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   push:
     branches: [mejoras-portadas]
-    paths: ['pruebas/espanol/**']
+    paths: ["pruebas/espanol/**", "app/**"]
 
 permissions:
   contents: read
@@ -16,4 +16,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: pip install -q playwright && playwright install --with-deps chromium > /dev/null
-      - run: python3 pruebas/espanol/probar.py
+      - run: python3 pruebas/espanol/app.py
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: capturas
+          path: capturas

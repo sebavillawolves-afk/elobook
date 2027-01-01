@@ -2,11 +2,13 @@ import { ESTADOS, nombreEstado, claveDe, partesDe, hoy, fechaValida, crearLectur
 import { crearAlmacen } from './almacen.js';
 import { TITULOS, CATALOGO, MUESTRA } from './catalogo.js';
 import { portada, fondoDe, colorDePortada, esc } from './portadas.js';
-import { buscar, buscarPropios, claveDeAutor, libroDeArticulo, quizas, sugerencias, tambien } from './buscador.js';
+import { buscar, buscarPropios, claveDeAutor, encontrarAutor, libroDeArticulo, quizas, sugerencias, tambien } from './buscador.js';
 import { detalleDe, enlaceOL, obrasDeAutor } from './openlibrary.js';
-import { huella, norm, recortar } from './texto.js';
+import { contraportada } from './espanol.js';
+import { conservar, descargarPortadas, prepararDescargas } from './descargas.js';
+import { empiezaCon, huella, norm, recortar } from './texto.js';
 import { traducir } from './traductor.js';
-import { limpiarCache, recordar } from './red.js';
+import { guardarCache, leerCache, limpiarCache, olvidar, recordar } from './red.js';
 
 const $ = (s) => document.querySelector(s);
 const principal = $('#contenido');
@@ -41,6 +43,11 @@ function puntaje(t, conLectores = false) {
   return `<span class="puntaje"><span class="estrellas" role="img" aria-label="${n} de 5 estrellas">${CINCO}<span style="width:${t.puntaje * 20}%">${CINCO}</span></span><span aria-hidden="true">${n}</span>${quien}</span>`;
 }
 
+const buscarAutorEn = (nombre, clave) => `#/buscar/${encodeURIComponent(nombre)}/autor${clave ? `-${clave}` : ''}`;
+// El nombre del autor lleva al buscador con sus libros. Los autores de ejemplo no existen.
+const autorDe = (t) => (esReal(t) && t.autor !== 'Autor desconocido' ? `<a href="${esc(buscarAutorEn(t.autor, t.autorId))}">${esc(t.autor)}</a>` : esc(t.autor));
+// Lo que se abre al mantener apretada una portada.
+const mantener = (t, tomo = null) => `data-mantener="${esc(claveDe(t.id, tomo))}"`;
 const enlaceDe = (t) => `#/${t.tipo === 'manga' ? 'serie' : 'libro'}/${t.id}`;
 const ancho = () => window.innerWidth;
 const columnas = (pc) => (ancho() < 600 ? 3 : ancho() < 800 ? 4 : ancho() < 1100 ? 4 : pc);
@@ -57,7 +64,7 @@ const deslizable = (piezas, px) => `<div class="deslizable"><div class="repisa" 
 function ejemplar(t, tomo, pie, { conTitulo = true } = {}) {
   const titulo = conTitulo ? `<a class="titulo" href="${enlaceDe(t)}">${esc(t.titulo)}${tomo ? `, ${tomo}` : ''}</a>` : '';
   const oculto = conTitulo ? 'tabindex="-1" aria-hidden="true"' : '';
-  return `<div class="ejemplar" role="listitem"><a class="tapa" href="${enlaceDe(t)}" ${oculto}>${portada(t, tomo, { decorativa: conTitulo })}</a><div class="pie">${titulo}${pie}</div></div>`;
+  return `<div class="ejemplar" role="listitem"><a class="tapa" href="${enlaceDe(t)}" ${mantener(t, tomo)} ${oculto}>${portada(t, tomo, { decorativa: conTitulo })}</a><div class="pie">${titulo}${pie}</div></div>`;
 }
 const LUPA = '<svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M16.5 16.5 L21 21"/></svg>';
 const volver = '<button class="volver" type="button" data-accion="volver" aria-label="Volver"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M15 5 L8 12 L15 19"/></svg></button>';
@@ -68,7 +75,7 @@ function verInicio() {
     const lista = listarSeccion(biblioteca, catalogo, estado);
     if (!lista.length) return '';
     const px = ancho() < 800 ? (estado === 'leyendo' ? 150 : 122) : (estado === 'leyendo' ? 200 : 162);
-    return `<section class="seccion"><div class="rotulo"><h2>${nombreEstado(estado)}</h2><span>${lista.length}</span></div>${deslizable(lista.map((x) => ejemplar(x.titulo, x.tomo, `<small>${esc(x.titulo.autor)}</small>`)), px)}</section>`;
+    return `<section class="seccion"><div class="rotulo"><h2>${nombreEstado(estado)}</h2><span>${lista.length}</span></div>${deslizable(lista.map((x) => ejemplar(x.titulo, x.tomo, `<small>${autorDe(x.titulo)}</small>`)), px)}</section>`;
   }).join('');
   if (filas) return `<h1 class="solo-lector">Inicio</h1>${filas}<div class="al-pie"></div>`;
   const hay = Object.keys(biblioteca.lecturas).length > 0;
@@ -141,6 +148,7 @@ function sinopsisReal(t, d) {
   const verOriginal = d?.verOriginal && d.original;
   const texto = verOriginal ? d.original : t.sinopsis || d?.original;
   const notas = [];
+  if (d?.estado === 'falla' && texto) notas.push('Open Library no responde ahora, así que pueden faltar datos. <button class="boton-texto" type="button" data-accion="reintentar-ficha" data-foco="reintentar">Reintentar</button>');
   if (d?.estado === 'traduciendo') notas.push('Traduciendo al español…');
   else if (t.traducida && texto) {
     notas.push(verOriginal ? 'Texto original.' : `Traducido automáticamente con MyMemory.${d?.original?.length > MAXIMO_TRADUCIR ? ' Son los primeros párrafos.' : ''}`);
@@ -151,7 +159,8 @@ function sinopsisReal(t, d) {
   else if (d?.estado === 'cargando') cuerpo = '<p class="nota" role="status">Cargando la sinopsis…</p>';
   else if (d?.estado === 'falla') cuerpo = '<p class="nota">Open Library no responde ahora, así que faltan datos. Puedes guardar el libro igual.</p><button class="boton-texto" type="button" data-accion="reintentar-ficha" data-foco="reintentar">Reintentar</button>';
   else cuerpo = '<p class="nota">Open Library no tiene una sinopsis de este libro.</p>';
-  return `<h2>Sinopsis</h2>${cuerpo}${notas.length ? `<p class="nota">${notas.join(' ')}</p>` : ''}<p class="nota">Fuente de los datos, la portada y el puntaje: <a href="${esc(enlaceOL(t.id))}" ${aparte}>Open Library</a></p>`;
+  const deApple = texto && t.enlace ? `<p class="nota">Texto de la editorial. <a href="${esc(t.enlace)}" ${aparte}>Ver en Apple Books</a></p>` : '';
+  return `<h2>${deApple ? 'Contraportada' : 'Sinopsis'}</h2>${cuerpo}${notas.length ? `<p class="nota">${notas.join(' ')}</p>` : ''}${deApple}<p class="nota">Fuente de los datos, la portada y el puntaje: <a href="${esc(enlaceOL(t.id))}" ${aparte}>Open Library</a></p>`;
 }
 
 function verLibro(t) {
@@ -162,12 +171,11 @@ function verLibro(t) {
   const falta = d?.estado === 'cargando' ? 'Cargando…' : 'Sin información';
   const datos = [['Páginas', t.paginas ?? falta], ['Publicación', t.anio ?? falta], ['Editorial', t.editorial ?? falta], ['Géneros', t.generos.join(', ') || falta]];
   if (t.original) datos.unshift(['Título original', t.original]);
-  const autor = t.autorId ? `<a href="#/autor/${t.autorId}/${encodeURIComponent(t.autor)}">${esc(t.autor)}</a>` : esc(t.autor);
   return `<article class="ficha"><div class="libro-arriba"><div class="libro-tapa" data-fondo="${esc(t.id)}" style="background:${fondoDe(t)}">${volver}<div class="sostiene">${portada(t, null, { decorativa: true, grande: true })}</div></div>
-    <div class="libro-cuerpo"><h1>${esc(t.titulo)}</h1><p class="autor">${autor}</p>${puntaje(t, true)}
+    <div class="libro-cuerpo"><h1>${esc(t.titulo)}</h1><p class="autor">${autorDe(t)}</p>${puntaje(t, true)}
     ${botonesEstado(t.id, l?.estado)}<div class="bajo-estado">${bajoEstado(t.id, l)}</div>
     ${real ? sinopsisReal(t, d) : `<h2>Contraportada</h2><p class="sinopsis">${esc(t.sinopsis)}</p><p class="nota">Título ficticio, de ejemplo.</p>`}
-    <h2>Datos del libro</h2><dl class="datos">${datos.map(([a, b]) => `<dt>${a}</dt><dd>${esc(b)}</dd>`).join('')}</dl></div></div>
+    <h2>Datos del libro</h2><dl class="datos">${datos.map(([a, b]) => `<dt>${a}</dt><dd>${esc(b)}</dd>`).join('')}</dl>${real && d?.estado === 'listo' ? '<button class="boton-texto" type="button" data-accion="actualizar-ficha" data-foco="actualizar">Actualizar datos</button>' : ''}</div></div>
     ${otros.length ? `<section class="seccion"><div class="rotulo"><h2>Más de ${esc(t.autor)}</h2></div>${deslizable(otros.map((o) => ejemplar(o, null, puntaje(o))), ancho() < 800 ? 122 : 162)}</section>` : ''}<div class="al-pie"></div></article>`;
 }
 
@@ -181,13 +189,13 @@ function verSerie(t) {
     const estado = biblioteca.lecturas[claveDe(t.id, n)]?.estado ?? '';
     const sig = SIGUIENTE[estado];
     const que = estado ? `${nombreEstado(estado)}. ${sig ? `Cambiar a ${nombreEstado(sig)}` : 'Cambiar estado'}` : 'Guardar en Por leer';
-    return `<div class="ejemplar" role="listitem"><button class="tapa" type="button" data-accion="tomo" data-n="${n}" data-foco="tapa-${n}" aria-label="Opciones del tomo ${n}">${portada(t, n, { decorativa: true })}</button>
+    return `<div class="ejemplar" role="listitem"><button class="tapa" type="button" ${mantener(t, n)} data-accion="tomo" data-n="${n}" data-foco="tapa-${n}" aria-label="Opciones del tomo ${n}">${portada(t, n, { decorativa: true })}</button>
       <div class="pie"><span class="numero">Tomo ${n}</span><button class="tomo-estado" type="button" data-accion="avanzar" data-n="${n}" data-estado="${estado}" data-foco="tomo-${n}" aria-label="Tomo ${n}: ${que}">${nombreEstado(estado)}</button></div></div>`;
   });
   const pc = ancho() >= 800; // en computador la sinopsis va junto a la portada
   const sinopsis = `<div class="serie-sinopsis"><h2>Sinopsis</h2><div class="sinopsis">${enParrafos(t.sinopsis ?? 'Sin sinopsis.')}</div><p class="nota">${esReal(t) ? `${t.traducida ? 'Traducido automáticamente. ' : ''}Fuente: ${esc(t.fuente)}.` : 'Serie ficticia, de ejemplo.'} ${esc(t.generos.join(', '))}.</p></div>`;
   const opciones = (v) => Array.from({ length: t.tomos }, (_, i) => `<option ${i + 1 === v ? 'selected' : ''}>${i + 1}</option>`).join('');
-  return `<article class="ficha"><div class="serie-tapa" data-fondo="${esc(t.id)}" style="background:${fondoDe(t)}">${volver}<div class="serie-fila">${portada(t, null, { decorativa: true })}<div><h1>${esc(t.titulo)}</h1><p>${esc(t.autor)}</p><p>Manga, ${plural(t.tomos, 'tomo', 'tomos')}</p>${puntaje(t, true)}${pc ? sinopsis : ''}</div></div></div>
+  return `<article class="ficha"><div class="serie-tapa" data-fondo="${esc(t.id)}" style="background:${fondoDe(t)}">${volver}<div class="serie-fila">${portada(t, null, { decorativa: true })}<div><h1>${esc(t.titulo)}</h1><p>${autorDe(t)}</p><p>Manga, ${plural(t.tomos, 'tomo', 'tomos')}</p>${puntaje(t, true)}${pc ? sinopsis : ''}</div></div></div>
     ${pc ? '' : sinopsis}
     <div class="tomos-rotulo"><h2>Tomos</h2><span>${r.leido} de ${t.tomos} leídos</span><p class="nota">Toca el botón para pasar al estado siguiente. Toca la portada para elegir otro, cambiar la fecha o quitar el tomo.</p></div>
     ${repisas(tomos, columnas(6))}
@@ -229,9 +237,9 @@ function dibujar({ nueva = false, regreso = false } = {}) {
   } else if (pantalla === 'libro' && t?.tipo === 'libro') { html = verLibro(t); titulo = t.titulo; menu = 'biblioteca'; }
   else if (pantalla === 'serie' && t?.tipo === 'manga') { html = verSerie(t); titulo = t.titulo; menu = 'biblioteca'; }
   else if (pantalla === 'libro' && /^ol-OL\d+W$/.test(dato)) { html = verCargando(detalles.get(dato)?.estado); titulo = 'Libro'; }
-  else if (pantalla === 'buscar') { if (nueva) prepararBusqueda(dato, regreso); html = verBuscar(); titulo = dato ? `Buscar ${dato}` : 'Buscar'; menu = 'explorar'; }
+  else if (pantalla === 'buscar') { if (nueva) prepararBusqueda(dato, extra, regreso); html = verBuscar(); titulo = dato ? `Buscar ${dato}` : 'Buscar'; menu = 'explorar'; }
   else if (pantalla === 'obra') { html = verCargando(); titulo = extra; menu = 'explorar'; }
-  else if (pantalla === 'autor') { html = verAutor(dato, extra); titulo = extra; menu = 'explorar'; }
+  else if (pantalla === 'autor') { location.replace(buscarAutorEn(extra, dato)); return; } // enlaces antiguos
   else if (pantalla === 'estadisticas') { html = verEstadisticas(); titulo = 'Estadísticas'; }
   else if (pantalla === 'respaldo') { html = verRespaldo(); titulo = 'Respaldo'; }
   else if (pantalla === 'inicio') html = verInicio();
@@ -249,7 +257,6 @@ function dibujar({ nueva = false, regreso = false } = {}) {
   if (t && esReal(t)) colorear(t);
   if (pantalla === 'libro' && /^ol-OL\d+W$/.test(dato) && !detalles.has(dato)) cargarFicha(dato);
   if (pantalla === 'obra' && nueva) abrirObra(dato, extra);
-  if (pantalla === 'autor') cargarAutor(dato, extra);
 }
 
 /* ---------- Color de las portadas ---------- */
@@ -285,15 +292,34 @@ async function cargarFicha(id) {
   const guardada = biblioteca.fichas[id];
   const d = { estado: 'cargando', t: guardada ?? vistos.get(id) };
   detalles.set(id, d);
+  // Una ficha completa queda descargada: se abre al instante y sin conexión.
+  const lista = await leerCache(`ficha:${id}`);
+  if (lista?.t) {
+    Object.assign(d, lista, { estado: 'listo' });
+    ver(d.otros ?? []);
+    if (ruta().pantalla === 'libro' && ruta().dato === id) dibujar();
+    await actualizarFicha(d.t);
+    return;
+  }
   const mostrar = () => { if (ruta().pantalla === 'libro' && ruta().dato === id) dibujar(); };
+  // La contraportada en español llega primero: se muestra mientras responde Open Library.
+  let fallo = false;
+  const pedir = (t) => contraportada(t).catch((e) => { console.warn(e); fallo = true; return null; });
+  const pronto = d.t ? pedir(d.t).then((c) => {
+    if (c && d.estado === 'cargando') { d.t = { ...d.t, sinopsis: c.texto, enlace: c.enlace, traducida: false }; mostrar(); }
+    return c;
+  }) : Promise.resolve(null);
   let x;
   try { x = await detalleDe(id, vistos.get(id)); } catch (e) { console.warn(e); d.estado = 'falla'; mostrar(); return; }
   if (!x) { d.estado = 'nada'; mostrar(); return; }
   if (x.otraId) { d.estado = 'nada'; if (ruta().dato === id) location.replace(`#/libro/${x.otraId}`); return; }
+  let c = await pronto;
+  if (!c && !fallo) c = await pedir(x.libro); // con el título definitivo, si cambió
+  if (c) x.original = '';
   const h = huella(x.original);
   d.original = x.original;
   d.idioma = x.idioma;
-  d.t = { ...x.libro, color: d.t?.portada === x.libro.portada ? d.t?.color ?? null : null, sinopsis: null, traducida: false, huella: h };
+  d.t = { ...x.libro, color: d.t?.portada === x.libro.portada ? d.t?.color ?? null : null, sinopsis: c?.texto ?? null, enlace: c?.enlace ?? null, traducida: false, huella: h };
   if (x.original && x.idioma !== 'es') {
     if (guardada?.traducida && guardada.huella === h) Object.assign(d.t, { sinopsis: guardada.sinopsis, traducida: true });
     else {
@@ -302,15 +328,17 @@ async function cargarFicha(id) {
       mostrar();
       try { Object.assign(d.t, { sinopsis: await traducir(recortar(x.original, MAXIMO_TRADUCIR), x.idioma), traducida: true }); } catch (e) { console.warn(e); d.sinTraducir = true; }
     }
-  } else d.t.sinopsis = x.original || null;
+  } else if (!c) d.t.sinopsis = x.original || null;
   d.estado = 'listo';
   mostrar();
   await actualizarFicha(d.t);
-  if (!d.t.autorId) return;
-  const obras = await obrasDeAutor(d.t.autorId).catch(() => []);
+  // Si algo quedó a medias, se vuelve a intentar al día siguiente.
+  let completa = !x.parcial && !d.sinTraducir && !fallo;
+  const obras = d.t.autorId ? await obrasDeAutor(d.t.autorId).catch(() => { completa = false; return []; }) : [];
   d.otros = obras.filter((o) => o.id !== id && norm(o.titulo) !== norm(d.t.titulo)).slice(0, 12);
   ver(d.otros);
   if (d.otros.length) mostrar();
+  await guardarCache(`ficha:${id}`, { t: d.t, original: d.original, idioma: d.idioma, otros: d.otros, sinTraducir: d.sinTraducir }, completa ? null : 1);
 }
 // Una sugerencia de Wikipedia se convierte en la ficha del libro; si no existe, en una búsqueda.
 async function abrirObra(wikidata, titulo) {
@@ -322,35 +350,12 @@ async function abrirObra(wikidata, titulo) {
   location.replace(l ? `#/libro/${l.id}` : `#/buscar/${encodeURIComponent(titulo)}`);
 }
 
-/* ---------- Autor ---------- */
-const autores = new Map();
-function verAutor(dato, nombre) {
-  const a = autores.get(dato);
-  let cuerpo = '<p class="nota" role="status" style="padding:0 var(--margen)">Buscando sus libros…</p>';
-  if (a?.estado === 'falla') cuerpo = '<div class="vacio"><p>Open Library no responde ahora.</p><button class="boton" type="button" data-accion="reintentar-autor">Reintentar</button></div>';
-  else if (a?.estado === 'listo') {
-    cuerpo = a.obras.length ? repisas(a.obras.map((t) => ejemplar(t, null, `${puntaje(t)}<small>${esc(donde(t) || t.anio || '')}</small>`)), columnas(6))
-      : '<div class="vacio"><p>Open Library no tiene libros con este nombre.</p></div>';
-  }
-  return `<div style="padding:8px 0 0 8px">${volver}</div><h1 class="titulo-pantalla" style="padding-top:0">${esc(nombre || 'Autor')}</h1>${cuerpo}<div class="al-pie"><p class="nota">Fuente: <a href="https://openlibrary.org" ${aparte}>Open Library</a></p></div>`;
-}
-async function cargarAutor(dato, nombre) {
-  if (autores.has(dato)) return;
-  const a = { estado: 'cargando', obras: [] };
-  autores.set(dato, a);
-  try {
-    const clave = /^OL\d+A$/.test(dato) ? dato : await claveDeAutor({ titulo: nombre, wikidata: /^Q\d+$/.test(dato) ? dato : null });
-    a.obras = clave ? await obrasDeAutor(clave) : [];
-    ver(a.obras);
-    a.estado = 'listo';
-  } catch (e) { console.warn(e); a.estado = 'falla'; }
-  if (ruta().pantalla === 'autor' && ruta().dato === dato) dibujar();
-}
-
 /* ---------- Buscador ---------- */
 // fase: vacio | sugiriendo | buscando | quizas | listo
 const SIN_BUSQUEDA = { texto: '', fase: 'vacio', items: [], autor: null, libre: null, falla: false };
 let busqueda = { ...SIN_BUSQUEDA };
+let porAutor = false; // el buscador mira solo autores
+let tipeo = { texto: '', porAutor: false }; // lo escrito antes de abrir un resultado, para volver a ello
 let espera;
 const donde = (t) => {
   if (t.tipo !== 'manga') return biblioteca.lecturas[t.id] ? nombreEstado(biblioteca.lecturas[t.id].estado) : '';
@@ -363,13 +368,17 @@ function propios() {
   for (const t of CATALOGO.values()) if (esReal(t)) ids.add(t.id);
   return [...ids].map((id) => ({ ...catalogo.get(id), otros: CATALOGO.get(id)?.otros })).filter((t) => t.id);
 }
-function prepararBusqueda(dato, regreso) {
-  if (dato) { if (busqueda.consulta !== dato || busqueda.falla) buscarAhora(dato); return; }
-  if (!regreso) busqueda = { ...SIN_BUSQUEDA };
-  else if (busqueda.consulta) escribir(busqueda.texto);
+function prepararBusqueda(dato, extra, regreso) {
+  const autor = extra.match(/^autor(?:-([QO][A-Z]?\d+A?))?$/);
+  if (dato) {
+    if (!busqueda.consulta) tipeo = { texto: busqueda.texto, porAutor };
+    porAutor = Boolean(autor);
+    if (autor) { if (busqueda.consulta !== dato || busqueda.ref !== autor[1] || !busqueda.autor || busqueda.falla) buscarPorAutor(dato, autor[1]); return; } if (busqueda.consulta !== dato || busqueda.modo === 'autor' || busqueda.falla) buscarAhora(dato); return; }
+  if (!regreso) { busqueda = { ...SIN_BUSQUEDA }; porAutor = false; }
+  else if (busqueda.consulta) { porAutor = tipeo.porAutor; escribir(tipeo.texto); }
 }
 
-const verBuscar = () => `<div class="buscar"><div class="buscar-arriba"><form role="search" data-accion-form="buscar" action="#">${LUPA.replace('<svg', '<svg class="lupa"')}<label class="solo-lector" for="q">Buscar por título o autor</label><input id="q" data-foco="q" type="search" enterkeyhint="search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" maxlength="120" placeholder="Título o autor" value="${esc(busqueda.texto)}"><button class="borrar" type="button" data-accion="borrar-busqueda" aria-label="Borrar búsqueda"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 5 L19 19 M19 5 L5 19"/></svg></button></form><div id="destacado" aria-live="polite"></div></div><div id="lista" class="buscar-lista"></div></div>`;
+const verBuscar = () => `<div class="buscar"><div class="buscar-arriba"><form role="search" data-accion-form="buscar" action="#">${LUPA.replace('<svg', '<svg class="lupa"')}<label class="solo-lector" for="q">Buscar por título o autor</label><input id="q" data-foco="q" type="search" enterkeyhint="search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" maxlength="120" placeholder="${porAutor ? 'Nombre del autor' : 'Título o autor'}" value="${esc(busqueda.texto)}"><button class="borrar" type="button" data-accion="borrar-busqueda" aria-label="Borrar búsqueda"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 5 L19 19 M19 5 L5 19"/></svg></button></form><div class="modos" role="group" aria-label="Buscar en">${[['', 'Título o autor'], ['autor', 'Solo autor']].map(([m, n]) => `<button type="button" data-accion="modo" data-modo="${m}" data-foco="modo-${m}" aria-pressed="${porAutor === Boolean(m)}">${n}</button>`).join('')}</div><div id="destacado" aria-live="polite"></div></div><div id="lista" class="buscar-lista"></div></div>`;
 
 // Destaca en verde las letras escritas.
 function resaltar(titulo, escrito) {
@@ -385,16 +394,16 @@ const mayuscula = (s) => s && s[0].toUpperCase() + s.slice(1);
 function pieza({ t, a, cargando }, grande) {
   const marcar = busqueda.fase === 'sugiriendo' ? (s) => resaltar(s, busqueda.texto) : esc;
   if (a) {
-    const href = `#/${a.tipo === 'autor' ? 'autor' : 'obra'}/${a.wikidata ?? '-'}/${encodeURIComponent(a.titulo)}`;
+    const href = a.tipo === 'autor' ? esc(buscarAutorEn(a.titulo, a.clave ?? a.wikidata)) : `#/obra/${a.wikidata ?? '-'}/${encodeURIComponent(a.titulo)}`;
     return `<a class="${grande ? 'grande' : 'fila'}" href="${href}">${grande && cargando ? '<span class="espera" style="flex:none"></span>' : ''}<span><b>${marcar(a.titulo)}</b><em>${esc(mayuscula(a.nota))}</em></span></a>`;
   }
   const estado = donde(t);
   const tipo = t.tipo === 'manga' ? `Serie de manga, ${plural(t.tomos, 'tomo', 'tomos')}` : t.paginas ? `Libro, ${miles(t.paginas)} páginas` : 'Libro';
-  return `<a class="${grande ? 'grande' : 'fila'}" href="${enlaceDe(t)}">${portada(t, null, { decorativa: true })}<span><b>${marcar(t.titulo)}</b><em>${marcar(t.autor)}</em>${grande ? `<em style="margin-top:4px">${tipo}</em>` : ''}${puntaje(t)}${grande && estado ? `<span class="estado-ya">${estado}</span>` : ''}</span>${!grande && estado ? `<span class="estado-ya">${estado}</span>` : ''}</a>`;
+  return `<a class="${grande ? 'grande' : 'fila'}" href="${enlaceDe(t)}" ${mantener(t)}>${portada(t, null, { decorativa: true })}<span><b>${marcar(t.titulo)}</b><em>${marcar(t.autor)}</em>${grande ? `<em style="margin-top:4px">${tipo}</em>` : ''}${puntaje(t)}${grande && estado ? `<span class="estado-ya">${estado}</span>` : ''}</span>${!grande && estado ? `<span class="estado-ya">${estado}</span>` : ''}</a>`;
 }
 
 
-const CREDITO = `<p class="nota">Libros de <a href="https://openlibrary.org" ${aparte}>Open Library</a>. Sugerencias de <a href="https://es.wikipedia.org" ${aparte}>Wikipedia</a>.</p>`;
+const CREDITO = `<p class="nota">Libros de <a href="https://openlibrary.org" ${aparte}>Open Library</a>. Sugerencias de <a href="https://es.wikipedia.org" ${aparte}>Wikipedia</a>. Solo títulos con edición en español o inglés.</p>`;
 function pintarBusqueda() {
   const [arriba, lista] = [$('#destacado'), $('#lista')];
   if (!arriba) return;
@@ -410,13 +419,17 @@ function pintarBusqueda() {
   const manga = [...CATALOGO.values()].some((t) => t.tipo === 'manga' && esReal(t)) ? '' : '<p class="nota">Por ahora solo hay libros. Las series de manga llegan en una próxima etapa.</p>';
   if (b.fase === 'vacio') {
     arriba.innerHTML = '';
-    lista.innerHTML = `<p class="nota">Escribe al menos 3 letras del título o del autor. No importa si tiene errores.</p>${manga}${CREDITO}`;
+    lista.innerHTML = porAutor ? `<p class="nota">Escribe al menos 3 letras del nombre o del apellido.</p>${CREDITO}` : `<p class="nota">Escribe al menos 3 letras del título o del autor. No importa si tiene errores.</p>${manga}${CREDITO}`;
   } else if (b.fase === 'sugiriendo') {
     arriba.innerHTML = primero ? pieza(primero, true) : '';
-    lista.innerHTML = `${filas}<a class="boton principal" href="#/buscar/${encodeURIComponent(b.texto.trim())}">Buscar «${esc(b.texto.trim())}» en todo el catálogo</a>`;
+    lista.innerHTML = `${filas}<a class="boton principal" href="#/buscar/${encodeURIComponent(b.texto.trim())}${porAutor ? '/autor' : ''}">Buscar «${esc(b.texto.trim())}» ${porAutor ? 'como autor' : 'en todo el catálogo'}</a>`;
   } else if (b.fase === 'buscando' || b.fase === 'corrigiendo') {
     arriba.innerHTML = `<p>${b.fase === 'buscando' ? `Buscando «${esc(b.texto)}»…` : `No hay resultados para «${esc(b.texto)}». Buscando títulos parecidos…`}</p>${primero ? `<div style="height:18px"></div>${pieza(primero, true)}` : ''}`;
     lista.innerHTML = filas;
+  } else if (b.modo === 'autor') {
+    arriba.innerHTML = primero ? `<div class="con-volver">${history.state?.interna ? volver : ''}<h1>Libros de ${esc(b.autor)}</h1></div>${pieza(primero, true)}` : `<p>${b.falla ? 'No se pudo buscar' : 'No encontramos libros de'} «${esc(b.texto)}».</p>`;
+    const otros = (b.otros ?? []).map((a) => pieza({ a: { tipo: 'autor', titulo: a.nombre, nota: a.obra ? `Autor de ${a.obra}` : 'Autor', clave: a.clave } }, false)).join('');
+    lista.innerHTML = `${filas}${b.falla ? sinRed : ''}${otros ? `<h2>¿Buscabas a otro autor?</h2>${otros}` : ''}${primero || b.falla ? '' : '<p class="nota">Prueba solo con el apellido.</p>'}${CREDITO}`;
   } else if (b.fase === 'quizas') {
     arriba.innerHTML = `<p>No hay resultados para «${esc(b.texto)}».</p><h1>Quizás quisiste decir</h1>${pieza(primero, true)}`;
     lista.innerHTML = `${filas ? `<h2>Más de ${esc(b.autor)}</h2>${filas}` : ''}<p class="nota">¿No es ninguno? Escribe solo el apellido del autor o una palabra del título.</p>${CREDITO}`;
@@ -432,7 +445,8 @@ function escribir(texto) {
   clearTimeout(espera);
   const q = texto.trim();
   if (norm(q).length < 3) { busqueda = { ...SIN_BUSQUEDA, texto }; pintarBusqueda(); return; }
-  const mios = buscarPropios(propios(), q).slice(0, 5).map((t) => ({ t }));
+  const suyos = () => [...new Map(propios().filter((t) => esReal(t) && t.autor !== 'Autor desconocido' && empiezaCon(q, t.autor)).map((t) => [norm(t.autor), { a: { tipo: 'autor', titulo: t.autor, nota: 'Está en tu biblioteca', clave: t.autorId } }])).values()].slice(0, 3);
+  const mios = porAutor ? suyos() : buscarPropios(propios(), q).slice(0, 5).map((t) => ({ t }));
   const antes = busqueda.fase === 'sugiriendo' ? busqueda.items.filter((x) => x.a) : []; // evita parpadeos
   const b = busqueda = { ...SIN_BUSQUEDA, texto, fase: 'sugiriendo', items: [...mios, ...antes].slice(0, 8) };
   pintarBusqueda();
@@ -440,8 +454,8 @@ function escribir(texto) {
   espera = setTimeout(async () => {
     const wiki = await sugerencias(q).catch(() => []);
     if (!vigente()) return;
-    const ya = new Set(mios.map((x) => norm(x.t.titulo)));
-    const ajenos = wiki.filter((a) => a.tipo === 'autor' || !ya.has(norm(a.titulo))).slice(0, 7).map((a) => ({ a }));
+    const ya = new Set(mios.map((x) => norm((x.t ?? x.a).titulo)));
+    const ajenos = wiki.filter((a) => porAutor ? a.tipo === 'autor' && !ya.has(norm(a.titulo)) : a.tipo === 'autor' || !ya.has(norm(a.titulo))).slice(0, 7).map((a) => ({ a }));
     b.items = [...mios, ...ajenos];
     const primero = b.items[0];
     if (primero?.a?.tipo === 'obra') primero.cargando = true;
@@ -455,6 +469,25 @@ function escribir(texto) {
       pintarBusqueda();
     }, 500);
   }, 300);
+}
+
+// ref: número del autor en Open Library (OL…A) o en Wikidata (Q…), si ya se eligió uno.
+async function buscarPorAutor(texto, ref) {
+  clearTimeout(espera);
+  const b = busqueda = { ...SIN_BUSQUEDA, modo: 'autor', texto, consulta: texto, ref, fase: 'buscando' };
+  pintarBusqueda();
+  try {
+    let a = null;
+    if (ref) {
+      const clave = ref.startsWith('OL') ? ref : await claveDeAutor({ titulo: texto, wikidata: ref });
+      if (clave) a = { clave, nombre: texto, otros: [] };
+    } else a = await encontrarAutor(texto);
+    const obras = a ? await obrasDeAutor(a.clave) : [];
+    ver(obras);
+    Object.assign(b, { autor: a?.nombre ?? texto, otros: a?.otros, items: obras.map((l) => ({ t: catalogo.get(l.id) })) });
+  } catch (e) { console.warn(e); b.falla = true; }
+  b.fase = 'listo';
+  if (busqueda === b) pintarBusqueda();
 }
 
 async function buscarAhora(texto) {
@@ -533,8 +566,15 @@ async function aplicar(cambios, texto, fichas = {}) {
     const r = await almacen.aplicar(cambios, { ...fichasDe(Object.keys(cambios)), ...fichas });
     biblioteca = r.biblioteca;
     dibujar();
+    descargar(Object.keys(cambios));
     if (texto) avisar(texto, () => aplicar(r.inverso, null, r.fichas));
   } catch (e) { console.error(e); avisar(FALLA); }
+}
+// Lo guardado queda descargado: portada en dos tamaños y ficha completa.
+function descargar(claves = []) {
+  conservar();
+  descargarPortadas(Object.values(biblioteca.fichas));
+  for (const id of new Set(claves.map((c) => partesDe(c).tituloId))) if (id.startsWith('ol-') && biblioteca.fichas[id] && !detalles.has(id)) cargarFicha(id);
 }
 async function reemplazar(nueva, texto) {
   const antes = biblioteca;
@@ -542,6 +582,7 @@ async function reemplazar(nueva, texto) {
     await almacen.reemplazar(nueva);
     biblioteca = nueva;
     dibujar();
+    descargar();
     if (texto) avisar(texto, () => reemplazar(antes));
   } catch (e) { console.error(e); avisar(FALLA); }
 }
@@ -576,12 +617,74 @@ function ventanaTomo(t, n) {
   abrir(`<h2 id="ventana-titulo">${esc(t.titulo)}, tomo ${n}</h2>${botonesEstado(clave, l?.estado)}<div class="bajo-estado">${l ? bajoEstado(clave, l) : ''}</div><button class="boton" style="width:100%;margin-top:10px" type="button" data-accion="cerrar">Cerrar</button>`);
 }
 
+function ventanaEstado(clave) {
+  const { tituloId, tomo } = partesDe(clave);
+  const t = catalogo.get(tituloId);
+  if (!t) return;
+  if (tomo !== null) { ventanaTomo(t, tomo); return; }
+  const l = biblioteca.lecturas[clave];
+  const cuerpo = t.tipo === 'manga' ? '<p>Los mangas se guardan por tomo. Ábrela para marcarlos uno a uno o varios a la vez.</p>' : `<p>${esc(t.autor)}</p>${botonesEstado(clave, l?.estado)}<div class="bajo-estado">${l ? bajoEstado(clave, l) : ''}</div>`;
+  abrir(`<h2 id="ventana-titulo">${esc(t.titulo)}</h2>${cuerpo}<div class="acciones" style="margin-top:10px"><a class="boton" href="${enlaceDe(t)}" data-accion="cerrar">${t.tipo === 'manga' ? 'Ver tomos' : 'Ver ficha'}</a><button class="boton" type="button" data-accion="cerrar">Cerrar</button></div>`);
+}
+
+/* ---------- Mantener apretada una portada ---------- */
+let apretada = null;
+let recienAbierta = 0;
+const soltar = () => { clearTimeout(apretada?.reloj); apretada?.nodo.classList.remove('apretando'); apretada = null; };
+const abrirApretada = () => {
+  const clave = apretada.nodo.dataset.mantener;
+  soltar();
+  recienAbierta = Date.now();
+  navigator.vibrate?.(15);
+  ventanaEstado(clave);
+};
+document.addEventListener('pointerdown', (e) => {
+  soltar();
+  recienAbierta = 0;
+  const nodo = e.target.closest?.('[data-mantener]');
+  if (!nodo || !e.isPrimary || e.button !== 0) return;
+  nodo.classList.add('apretando');
+  apretada = { nodo, x: e.clientX, y: e.clientY, tactil: e.pointerType !== 'mouse', reloj: setTimeout(abrirApretada, 480) };
+});
+document.addEventListener('pointermove', (e) => { if (apretada && Math.hypot(e.clientX - apretada.x, e.clientY - apretada.y) > 10) soltar(); });
+for (const x of ['pointerup', 'pointercancel', 'dragstart']) document.addEventListener(x, soltar);
+document.addEventListener('scroll', soltar, { capture: true, passive: true });
+// En celulares, el menú del navegador para enlaces aparecería encima.
+document.addEventListener('contextmenu', (e) => {
+  if (!e.target.closest?.('[data-mantener]') && !(recienAbierta && Date.now() - recienAbierta < 1500)) return;
+  if (apretada && !apretada.tactil) return;
+  if (apretada) abrirApretada();
+  if (recienAbierta) e.preventDefault();
+});
+// Al soltar el dedo llega un toque que no debe abrir la ficha ni cerrar la ventana.
+document.addEventListener('click', (e) => {
+  if (!recienAbierta) return;
+  recienAbierta = 0;
+  e.preventDefault();
+  e.stopImmediatePropagation();
+}, true);
+
 /* ---------- Acciones ---------- */
 const acciones = {
   'borrar-busqueda'() { escribir(''); const q = $('#q'); q.value = ''; q.focus(); },
-  reintentar() { buscarAhora(busqueda.texto); },
+  reintentar() { if (busqueda.modo === 'autor') buscarPorAutor(busqueda.texto, busqueda.ref); else buscarAhora(busqueda.texto); },
+  modo(b) {
+    porAutor = b.dataset.modo === 'autor';
+    const texto = $('#q').value;
+    for (const x of document.querySelectorAll('.modos button')) x.setAttribute('aria-pressed', x === b);
+    $('#q').placeholder = porAutor ? 'Nombre del autor' : 'Título o autor';
+    if (busqueda.consulta && texto.trim()) location.hash = `#/buscar/${encodeURIComponent(texto.trim())}${porAutor ? '/autor' : ''}`;
+    else { escribir(texto); $('#q').focus(); }
+  },
+  async 'actualizar-ficha'() {
+    const id = ruta().dato;
+    const t = catalogo.get(id);
+    await Promise.all([`ficha:${id}`, `ol:detalle:${id}`, `ol:libro:${id}`, `ap:${norm(t.titulo)}:${norm(t.autor)}`].map(olvidar));
+    vistos.delete(id);
+    detalles.delete(id);
+    dibujar();
+  },
   'reintentar-ficha'() { detalles.delete(ruta().dato); dibujar(); },
-  'reintentar-autor'() { autores.delete(ruta().dato); dibujar(); },
   original() { const d = detalles.get(ruta().dato); d.verOriginal = !d.verOriginal; dibujar(); },
   saltar(_, e) { e.preventDefault(); principal.focus(); },
   volver() { if (history.state?.interna) history.back(); else location.hash = '#/biblioteca'; },
@@ -635,8 +738,8 @@ document.addEventListener('submit', (e) => {
     const q = $('#q').value.trim();
     if (!q) return;
     $('#q').blur(); // en el celular, esconde el teclado para ver los resultados
-    const destino = `#/buscar/${encodeURIComponent(q)}`;
-    if (location.hash === destino) buscarAhora(q); else location.hash = destino;
+    const destino = `#/buscar/${encodeURIComponent(q)}${porAutor ? '/autor' : ''}`;
+    if (location.hash === destino) (porAutor ? buscarPorAutor : buscarAhora)(q); else location.hash = destino;
     return;
   }
   const fecha = f.elements.fecha.value || null;
@@ -697,6 +800,7 @@ try {
   almacen = { aplicar: () => Promise.reject(e), reemplazar: () => Promise.reject(e) };
   avisar('Este navegador no permite guardar datos.');
 }
+prepararDescargas();
 dibujar({ nueva: true });
 // Series de manga del repositorio (chat 6). Si el archivo falta o falla, la app sigue igual.
 try {
@@ -708,3 +812,14 @@ try {
   if (ruta().pantalla === 'serie') dibujar();
 } catch (e) { console.warn('Sin catálogo de mangas', e); }
 limpiarCache();
+// Completa de a poco lo guardado antes de que existieran las descargas.
+setTimeout(async () => {
+  descargarPortadas(Object.values(biblioteca.fichas));
+  let n = 0;
+  for (const id of Object.keys(biblioteca.fichas)) {
+    if (n >= 5 || !navigator.onLine) break;
+    if (!id.startsWith('ol-') || detalles.has(id) || await leerCache(`ficha:${id}`)) continue;
+    n++;
+    await cargarFicha(id);
+  }
+}, 4000);
