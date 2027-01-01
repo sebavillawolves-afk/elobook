@@ -1,0 +1,439 @@
+{
+ "casos": [
+  {
+   "titulo": "Cien años de soledad",
+   "parcial": {
+    "texto": "cien años de so",
+    "olTitulo": 1,
+    "olComodin": null,
+    "wiki": 1
+   },
+   "error": {
+    "texto": "cein años de soleda",
+    "olTitulo": null,
+    "olDifusa": null,
+    "wiki": 1
+   },
+   "autor": {
+    "texto": "garcia marques / cien años soledat",
+    "autor": "Margarita García Marqués",
+    "via": "directo",
+    "obras": 8,
+    "posicion": null,
+    "propuesta": "El teu cos és un tresor"
+   }
+  },
+  {
+   "titulo": "La casa de los espíritus",
+   "parcial": {
+    "texto": "la casa de los es",
+    "olTitulo": null,
+    "olComodin": null,
+    "wiki": 1
+   },
+   "error": {
+    "texto": "la caza de los espiritus",
+    "olTitulo": null,
+    "olDifusa": null,
+    "wiki": 1
+   },
+   "autor": {
+    "texto": "isabel ayende / casa de los espiritu",
+    "autor": null,
+    "posicion": null
+   }
+  },
+  {
+   "titulo": "Los detectives salvajes",
+   "parcial": {
+    "texto": "los detectives sa",
+    "olTitulo": null,
+    "olComodin": null,
+    "wiki": 1
+   },
+   "error": {
+    "texto": "los detetives salbajes",
+    "olTitulo": null,
+    "olDifusa": null,
+    "wiki": 1
+   },
+   "autor": {
+    "texto": "roberto bolaño / detectibes salvages",
+    "autor": "Roberto Bolaño",
+    "via": "directo",
+    "obras": 44,
+    "posicion": 1,
+    "propuesta": "Los detectives salvajes"
+   }
+  },
+  {
+   "titulo": "Poeta chileno",
+   "parcial": {
+    "texto": "poeta chi",
+    "olTitulo": null,
+    "olComodin": null,
+    "wiki": 1
+   },
+   "error": {
+    "texto": "poeta chielno",
+    "olTitulo": null,
+    "olDifusa": null,
+    "wiki": 1
+   },
+   "autor": {
+    "texto": "alejandro sambra / poeta chilneo",
+    "autor": null,
+    "posicion": null
+   }
+  },
+  {
+   "titulo": "La sombra del viento",
+   "parcial": {
+    "texto": "la sombra del vi",
+    "olTitulo": null,
+    "olComodin": null,
+    "wiki": 1
+   },
+   "error": {
+    "texto": "la sonbra del biento",
+    "olTitulo": null,
+    "olDifusa": null,
+    "wiki": 1
+   },
+   "autor": {
+    "texto": "ruiz zafon / sonbra del viento",
+    "autor": "Carlos Ruiz Zafón",
+    "via": "directo",
+    "obras": 100,
+    "posicion": 1,
+    "propuesta": "La sombra del viento"
+   }
+  },
+  {
+   "titulo": "Nuestra parte de noche",
+   "parcial": {
+    "texto": "nuestra parte de",
+    "olTitulo": 1,
+    "olComodin": null,
+    "wiki": 1
+   },
+   "error": {
+    "texto": "nuestra prate de noche",
+    "olTitulo": null,
+    "olDifusa": null,
+    "wiki": 1
+   },
+   "autor": {
+    "texto": "mariana enrriquez / nuestra parte de la noche",
+    "autor": null,
+    "posicion": null
+   }
+  },
+  {
+   "titulo": "Crimen y castigo",
+   "parcial": {
+    "texto": "crimen y cas",
+    "olTitulo": null,
+    "olComodin": null,
+    "wiki": 1
+   },
+   "error": {
+    "texto": "crimen y catsigo",
+    "olTitulo": null,
+    "olDifusa": null,
+    "wiki": 1
+   },
+   "autor": {
+    "texto": "dostoievsky / crimen i castigo",
+    "autor": "Фёдор Достоевский",
+    "via": "directo",
+    "obras": 100,
+    "posicion": null,
+    "propuesta": "Crime e Castigo"
+   }
+  },
+  {
+   "titulo": "Orgullo y prejuicio",
+   "parcial": {
+    "texto": "orgullo y pre",
+    "olTitulo": null,
+    "olComodin": null,
+    "wiki": 1
+   },
+   "error": {
+    "texto": "orguyo y prejucio",
+    "olTitulo": null,
+    "olDifusa": null,
+    "wiki": null
+   },
+   "autor": {
+    "texto": "jane austin / orgullo y perjuicio",
+    "autor": "Jane Austin",
+    "via": "directo",
+    "obras": 45,
+    "posicion": null,
+    "propuesta": "Pride and Prejudice"
+   }
+  },
+  {
+   "titulo": "Dune",
+   "parcial": {
+    "texto": "dun",
+    "olTitulo": null,
+    "olComodin": null,
+    "wiki": 2
+   },
+   "error": {
+    "texto": "duen",
+    "olTitulo": null,
+    "olDifusa": null,
+    "wiki": null
+   },
+   "autor": {
+    "texto": "frank herber / dunne",
+    "autor": null,
+    "posicion": null
+   }
+  },
+  {
+   "titulo": "El nombre del viento",
+   "parcial": {
+    "texto": "el nombre del vi",
+    "olTitulo": null,
+    "olComodin": null,
+    "wiki": 1
+   },
+   "error": {
+    "texto": "el nonbre del vineto",
+    "olTitulo": null,
+    "olDifusa": null,
+    "wiki": 1
+   },
+   "autor": {
+    "texto": "patrick rotfus / el nombre de viento",
+    "autor": null,
+    "posicion": null
+   }
+  },
+  {
+   "titulo": "Harry Potter y la piedra filosofal",
+   "parcial": {
+    "texto": "harry potter y la pie",
+    "olTitulo": null,
+    "olComodin": 1,
+    "wiki": 1
+   },
+   "error": {
+    "texto": "hary poter y la piedra filosfal",
+    "olTitulo": null,
+    "olDifusa": null,
+    "wiki": null
+   },
+   "autor": {
+    "texto": "j k rouling / harry poter piedra filosofal",
+    "autor": "J. K. Rowling",
+    "via": "directo",
+    "obras": 100,
+    "posicion": 1,
+    "propuesta": "Harry Potter y la piedra filosofal"
+   }
+  },
+  {
+   "titulo": "Asesinato en el Orient Express",
+   "parcial": {
+    "texto": "asesinato en el or",
+    "olTitulo": null,
+    "olComodin": null,
+    "wiki": 1
+   },
+   "error": {
+    "texto": "asesianto en el orient expres",
+    "olTitulo": null,
+    "olDifusa": null,
+    "wiki": 1
+   },
+   "autor": {
+    "texto": "agata cristie / asesinato en el oriente express",
+    "autor": "Agatha Christie",
+    "via": "directo",
+    "obras": 100,
+    "posicion": 1,
+    "propuesta": "Asesinato en el Orient Express"
+   }
+  },
+  {
+   "titulo": "Tokio blues",
+   "parcial": {
+    "texto": "tokio bl",
+    "olTitulo": null,
+    "olComodin": null,
+    "wiki": 1
+   },
+   "error": {
+    "texto": "tokyo blus",
+    "olTitulo": null,
+    "olDifusa": null,
+    "wiki": 2
+   },
+   "autor": {
+    "texto": "haruki murakami / tokio bluse",
+    "autor": "Haruki Murakami",
+    "via": "directo",
+    "obras": 7,
+    "posicion": 1,
+    "propuesta": "Tokio blues"
+   }
+  },
+  {
+   "titulo": "Sapiens",
+   "parcial": {
+    "texto": "sapie",
+    "olTitulo": null,
+    "olComodin": 2,
+    "wiki": null
+   },
+   "error": {
+    "texto": "sapines",
+    "olTitulo": null,
+    "olDifusa": null,
+    "propuesta": "Sapins Pleureurs Tome 2",
+    "wiki": null
+   },
+   "autor": {
+    "texto": "yuval harari / sapines",
+    "autor": "Yuval Noah Harari",
+    "via": "directo",
+    "obras": 56,
+    "posicion": 1,
+    "propuesta": "De animales a dioses"
+   }
+  },
+  {
+   "titulo": "Hábitos atómicos",
+   "parcial": {
+    "texto": "habitos ato",
+    "olTitulo": null,
+    "olComodin": 1,
+    "wiki": 1
+   },
+   "error": {
+    "texto": "abitos atomicos",
+    "olTitulo": null,
+    "olDifusa": null,
+    "wiki": null
+   },
+   "autor": {
+    "texto": "james clear / habitos atomcos",
+    "autor": "James Clear",
+    "via": "directo",
+    "obras": 14,
+    "posicion": 1,
+    "propuesta": "Hábitos Atómicos"
+   }
+  },
+  {
+   "titulo": "El hombre en busca de sentido",
+   "parcial": {
+    "texto": "el hombre en busca de",
+    "olTitulo": 1,
+    "olComodin": null,
+    "wiki": 1
+   },
+   "error": {
+    "texto": "el honbre en vusca de sentido",
+    "olTitulo": null,
+    "olDifusa": null,
+    "wiki": 1
+   },
+   "autor": {
+    "texto": "viktor frankel / hombre en busca del sentido",
+    "autor": null,
+    "posicion": null
+   }
+  },
+  {
+   "titulo": "La asistenta",
+   "parcial": {
+    "texto": "la asis",
+    "olTitulo": null,
+    "olComodin": 1,
+    "wiki": null
+   },
+   "error": {
+    "texto": "la asitenta",
+    "olTitulo": null,
+    "olDifusa": null,
+    "wiki": null
+   },
+   "autor": {
+    "texto": "freida mcfaden / la asistente",
+    "autor": null,
+    "posicion": null
+   }
+  },
+  {
+   "titulo": "Alas de sangre",
+   "parcial": {
+    "texto": "alas de sa",
+    "olTitulo": null,
+    "olComodin": null,
+    "wiki": null
+   },
+   "error": {
+    "texto": "alas de sagre",
+    "olTitulo": null,
+    "olDifusa": null,
+    "wiki": null
+   },
+   "autor": {
+    "texto": "rebeca yarros / alas de sangra",
+    "autor": null,
+    "posicion": null
+   }
+  }
+ ],
+ "errores": [
+  "503 https://openlibrary.org/search.json?fields=key%2Ctitle%2Cauthor_name%2Cedition_count%2Ccover_i%2Ceditions%2Ceditions.title%2Ceditions.language&lang=es&limit=20&q=title%3A%28cien+AND+anos+AND+de+AND+so*%29",
+  "503 https://openlibrary.org/search.json?fields=key%2Ctitle%2Cauthor_name%2Cedition_count%2Ccover_i%2Ceditions%2Ceditions.title%2Ceditions.language&lang=es&limit=20&q=title%3A%28cien+AND+anos+AND+de+AND+so*%29",
+  "503 https://openlibrary.org/search.json?fields=key%2Ctitle%2Cauthor_name%2Cedition_count%2Ccover_i%2Ceditions%2Ceditions.title%2Ceditions.language&lang=es&limit=20&q=title%3A%28cien+AND+anos+AND+de+AND+so*%29",
+  "503 https://openlibrary.org/search.json?fields=key%2Ctitle%2Cauthor_name%2Cedition_count%2Ccover_i%2Ceditions%2Ceditions.title%2Ceditions.language&lang=es&limit=20&q=title%3A%28la+AND+casa+AND+de+AND+los+AND+es*%29",
+  "503 https://openlibrary.org/search.json?fields=key%2Ctitle%2Cauthor_name%2Cedition_count%2Ccover_i%2Ceditions%2Ceditions.title%2Ceditions.language&lang=es&limit=20&q=title%3A%28la+AND+casa+AND+de+AND+los+AND+es*%29",
+  "503 https://openlibrary.org/search.json?fields=key%2Ctitle%2Cauthor_name%2Cedition_count%2Ccover_i%2Ceditions%2Ceditions.title%2Ceditions.language&lang=es&limit=20&q=title%3A%28la+AND+casa+AND+de+AND+los+AND+es*%29",
+  "503 https://openlibrary.org/search.json?fields=key%2Ctitle%2Cauthor_name%2Cedition_count%2Ccover_i%2Ceditions%2Ceditions.title%2Ceditions.language&lang=es&limit=20&q=title%3A%28los+AND+detectives+AND+sa*%29",
+  "503 https://openlibrary.org/search.json?fields=key%2Ctitle%2Cauthor_name%2Cedition_count%2Ccover_i%2Ceditions%2Ceditions.title%2Ceditions.language&lang=es&limit=20&q=title%3A%28los+AND+detectives+AND+sa*%29",
+  "503 https://openlibrary.org/search.json?fields=key%2Ctitle%2Cauthor_name%2Cedition_count%2Ccover_i%2Ceditions%2Ceditions.title%2Ceditions.language&lang=es&limit=20&q=title%3A%28los+AND+detectives+AND+sa*%29",
+  "503 https://openlibrary.org/search.json?fields=key%2Ctitle%2Cauthor_name%2Cedition_count%2Ccover_i%2Ceditions%2Ceditions.title%2Ceditions.language&lang=es&limit=20&q=title%3A%28poeta+AND+chi*%29",
+  "503 https://openlibrary.org/search.json?fields=key%2Ctitle%2Cauthor_name%2Cedition_count%2Ccover_i%2Ceditions%2Ceditions.title%2Ceditions.language&lang=es&limit=20&q=title%3A%28poeta+AND+chi*%29",
+  "503 https://openlibrary.org/search.json?fields=key%2Ctitle%2Cauthor_name%2Cedition_count%2Ccover_i%2Ceditions%2Ceditions.title%2Ceditions.language&lang=es&limit=20&q=title%3A%28poeta+AND+chi*%29",
+  "503 https://openlibrary.org/search.json?fields=key%2Ctitle%2Cauthor_name%2Cedition_count%2Ccover_i%2Ceditions%2Ceditions.title%2Ceditions.language&lang=es&limit=20&q=title%3A%28la+AND+sombra+AND+del+AND+vi*%29",
+  "503 https://openlibrary.org/search.json?fields=key%2Ctitle%2Cauthor_name%2Cedition_count%2Ccover_i%2Ceditions%2Ceditions.title%2Ceditions.language&lang=es&limit=20&q=title%3A%28la+AND+sombra+AND+del+AND+vi*%29",
+  "503 https://openlibrary.org/search.json?fields=key%2Ctitle%2Cauthor_name%2Cedition_count%2Ccover_i%2Ceditions%2Ceditions.title%2Ceditions.language&lang=es&limit=20&q=title%3A%28la+AND+sombra+AND+del+AND+vi*%29",
+  "503 https://openlibrary.org/search.json?fields=key%2Ctitle%2Cauthor_name%2Cedition_count%2Ccover_i%2Ceditions%2Ceditions.title%2Ceditions.language&lang=es&limit=20&q=title%3A%28nuestra+AND+parte+AND+de*%29",
+  "503 https://openlibrary.org/search.json?fields=key%2Ctitle%2Cauthor_name%2Cedition_count%2Ccover_i%2Ceditions%2Ceditions.title%2Ceditions.language&lang=es&limit=20&q=title%3A%28nuestra+AND+parte+AND+de*%29",
+  "503 https://openlibrary.org/search.json?fields=key%2Ctitle%2Cauthor_name%2Cedition_count%2Ccover_i%2Ceditions%2Ceditions.title%2Ceditions.language&lang=es&limit=20&q=title%3A%28nuestra+AND+parte+AND+de*%29",
+  "503 https://openlibrary.org/search.json?fields=key%2Ctitle%2Cauthor_name%2Cedition_count%2Ccover_i%2Ceditions%2Ceditions.title%2Ceditions.language&lang=es&limit=20&q=title%3A%28crimen+AND+y+AND+cas*%29",
+  "503 https://openlibrary.org/search.json?fields=key%2Ctitle%2Cauthor_name%2Cedition_count%2Ccover_i%2Ceditions%2Ceditions.title%2Ceditions.language&lang=es&limit=20&q=title%3A%28crimen+AND+y+AND+cas*%29",
+  "503 https://openlibrary.org/search.json?fields=key%2Ctitle%2Cauthor_name%2Cedition_count%2Ccover_i%2Ceditions%2Ceditions.title%2Ceditions.language&lang=es&limit=20&q=title%3A%28crimen+AND+y+AND+cas*%29",
+  "503 https://openlibrary.org/search.json?fields=key%2Ctitle%2Cauthor_name%2Cedition_count%2Ccover_i%2Ceditions%2Ceditions.title%2Ceditions.language&lang=es&limit=20&q=title%3A%28orgullo+AND+y+AND+pre*%29",
+  "503 https://openlibrary.org/search.json?fields=key%2Ctitle%2Cauthor_name%2Cedition_count%2Ccover_i%2Ceditions%2Ceditions.title%2Ceditions.language&lang=es&limit=20&q=title%3A%28orgullo+AND+y+AND+pre*%29",
+  "503 https://openlibrary.org/search.json?fields=key%2Ctitle%2Cauthor_name%2Cedition_count%2Ccover_i%2Ceditions%2Ceditions.title%2Ceditions.language&lang=es&limit=20&q=title%3A%28orgullo+AND+y+AND+pre*%29",
+  "503 https://openlibrary.org/search.json?fields=key%2Ctitle%2Cauthor_name%2Cedition_count%2Ccover_i%2Ceditions%2Ceditions.title%2Ceditions.language&lang=es&limit=20&q=title%3A%28dun*%29",
+  "503 https://openlibrary.org/search.json?fields=key%2Ctitle%2Cauthor_name%2Cedition_count%2Ccover_i%2Ceditions%2Ceditions.title%2Ceditions.language&lang=es&limit=20&q=title%3A%28dun*%29",
+  "503 https://openlibrary.org/search.json?fields=key%2Ctitle%2Cauthor_name%2Cedition_count%2Ccover_i%2Ceditions%2Ceditions.title%2Ceditions.language&lang=es&limit=20&q=title%3A%28dun*%29",
+  "503 https://openlibrary.org/search.json?fields=key%2Ctitle%2Cauthor_name%2Cedition_count%2Ccover_i%2Ceditions%2Ceditions.title%2Ceditions.language&lang=es&limit=20&q=title%3A%28el+AND+nombre+AND+del+AND+vi*%29",
+  "503 https://openlibrary.org/search.json?fields=key%2Ctitle%2Cauthor_name%2Cedition_count%2Ccover_i%2Ceditions%2Ceditions.title%2Ceditions.language&lang=es&limit=20&q=title%3A%28el+AND+nombre+AND+del+AND+vi*%29",
+  "503 https://openlibrary.org/search.json?fields=key%2Ctitle%2Cauthor_name%2Cedition_count%2Ccover_i%2Ceditions%2Ceditions.title%2Ceditions.language&lang=es&limit=20&q=title%3A%28el+AND+nombre+AND+del+AND+vi*%29",
+  "503 https://openlibrary.org/search.json?fields=key%2Ctitle%2Cauthor_name%2Cedition_count%2Ccover_i%2Ceditions%2Ceditions.title%2Ceditions.language&lang=es&limit=20&q=title%3A%28asesinato+AND+en+AND+el+AND+or*%29",
+  "503 https://openlibrary.org/search.json?fields=key%2Ctitle%2Cauthor_name%2Cedition_count%2Ccover_i%2Ceditions%2Ceditions.title%2Ceditions.language&lang=es&limit=20&q=title%3A%28asesinato+AND+en+AND+el+AND+or*%29",
+  "503 https://openlibrary.org/search.json?fields=key%2Ctitle%2Cauthor_name%2Cedition_count%2Ccover_i%2Ceditions%2Ceditions.title%2Ceditions.language&lang=es&limit=20&q=title%3A%28asesinato+AND+en+AND+el+AND+or*%29",
+  "503 https://openlibrary.org/search.json?fields=key%2Ctitle%2Cauthor_name%2Cedition_count%2Ccover_i%2Ceditions%2Ceditions.title%2Ceditions.language&lang=es&limit=20&q=title%3A%28tokio+AND+bl*%29",
+  "503 https://openlibrary.org/search.json?fields=key%2Ctitle%2Cauthor_name%2Cedition_count%2Ccover_i%2Ceditions%2Ceditions.title%2Ceditions.language&lang=es&limit=20&q=title%3A%28tokio+AND+bl*%29",
+  "503 https://openlibrary.org/search.json?fields=key%2Ctitle%2Cauthor_name%2Cedition_count%2Ccover_i%2Ceditions%2Ceditions.title%2Ceditions.language&lang=es&limit=20&q=title%3A%28tokio+AND+bl*%29",
+  "503 https://openlibrary.org/search.json?fields=key%2Ctitle%2Cauthor_name%2Cedition_count%2Ccover_i%2Ceditions%2Ceditions.title%2Ceditions.language&lang=es&limit=20&q=title%3A%28el+AND+hombre+AND+en+AND+busca+AND+de*%29",
+  "503 https://openlibrary.org/search.json?fields=key%2Ctitle%2Cauthor_name%2Cedition_count%2Ccover_i%2Ceditions%2Ceditions.title%2Ceditions.language&lang=es&limit=20&q=title%3A%28el+AND+hombre+AND+en+AND+busca+AND+de*%29",
+  "503 https://openlibrary.org/search.json?fields=key%2Ctitle%2Cauthor_name%2Cedition_count%2Ccover_i%2Ceditions%2Ceditions.title%2Ceditions.language&lang=es&limit=20&q=title%3A%28el+AND+hombre+AND+en+AND+busca+AND+de*%29",
+  "503 https://openlibrary.org/search.json?fields=key%2Ctitle%2Cauthor_name%2Cedition_count%2Ccover_i%2Ceditions%2Ceditions.title%2Ceditions.language&lang=es&limit=20&q=title%3A%28alas+AND+de+AND+sa*%29",
+  "503 https://openlibrary.org/search.json?fields=key%2Ctitle%2Cauthor_name%2Cedition_count%2Ccover_i%2Ceditions%2Ceditions.title%2Ceditions.language&lang=es&limit=20&q=title%3A%28alas+AND+de+AND+sa*%29",
+  "503 https://openlibrary.org/search.json?fields=key%2Ctitle%2Cauthor_name%2Cedition_count%2Ccover_i%2Ceditions%2Ceditions.title%2Ceditions.language&lang=es&limit=20&q=title%3A%28alas+AND+de+AND+sa*%29"
+ ]
+}
