@@ -70,6 +70,7 @@ export function empiezaCon(escrito, texto) {
 // "Dune / Dune" -> "Dune"; "Alas de sangre (Empíreo 1)" -> "Alas de sangre"; "LA BODA" -> "La boda"
 export function limpiarTitulo(s) {
   let t = String(s ?? '').replace(/\s+/g, ' ').trim();
+  t = t.replace(/\s*[([]\d+\s*\/\s*\d+[)\]]\s*$/, ''); // "[1/2]": tomo de una edición partida
   const partes = t.split(/\s*\/\s*/);
   if (partes.length > 1 && partes[0].length > 2) t = partes[0];
   t = t.replace(/\s*[([][^()[\]]*[)\]]\s*$/, '').replace(/[\s.:;,]+$/, '') || t;

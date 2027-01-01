@@ -174,7 +174,7 @@ export const detalleDe = (id, conocido = null) => recordar(`ol:detalle:${id}`, (
   const detalle = {
     libro: {
       ...base, titulo, original: norm(titulo) !== norm(limpiarTitulo(obra.title)) ? limpiarTitulo(obra.title) : null,
-      portada: base.portada ?? e.portada ?? portadaDe(obra.covers?.find((c) => c > 0)),
+      portada: (base.espanol ? base.portada : e.portada) ?? base.portada ?? e.portada ?? portadaDe(obra.covers?.find((c) => c > 0)),
       paginas: e.paginas ?? base.paginas, editorial: e.editorial ?? base.editorial, generos: generosDe(obra.subjects),
     },
     original: original ? recortar(original, 6000) : '', idioma: original ? idiomaDe(original) : null, parcial: ediciones === null,

@@ -17,6 +17,7 @@ test('limpia títulos y sinopsis', () => {
   assert.equal(T.limpiarTitulo('Alas de sangre (Empíreo 1)'), 'Alas de sangre');
   assert.equal(T.limpiarTitulo('LA BODA DE LA ASISTENTA'), 'La boda de la asistenta');
   assert.equal(T.limpiarTitulo('1984'), '1984');
+  assert.equal(T.limpiarTitulo('The Wise Man’s Fear [1/2]'), 'The Wise Man’s Fear');
   const s = T.limpiarSinopsis('***The Name of the Wind*** is by [Tad][1].\r\n\r\nSecond &amp; last.<br>\r\n\r\n([Source: publisher][5])\r\n\r\n  [1]: https://x.org/a\r\n----------\r\nAlso contained in: [X](/y)');
   assert.equal(s, 'The Name of the Wind is by Tad.\n\nSecond & last.');
   assert.equal(T.limpiarSinopsis({ type: '/type/text', value: 'Hola' }), 'Hola');

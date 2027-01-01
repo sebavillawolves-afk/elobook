@@ -151,6 +151,9 @@ dialog .campo { width: 100%; margin: 6px 0 16px; }
 
 @media (max-width: 359px) { .repisa { column-gap: 12px; } .pie .puntaje { gap: 3px; font-size: 12px; } .pie .estrellas, .ficha .pie .estrellas { --t: 11px; } .secciones span, .estados button { font-size: 12px; } .secciones { padding: 0 8px 14px; gap: 4px; } .secciones a { padding: 8px 5px; } }
 
+/* Mientras carga, la portada ya ocupa su lugar; después toma su proporción real. */
+img.portada { aspect-ratio: auto 2 / 3; background: var(--linea); }
+
 /* Buscador */
 .ir-buscar { display: grid; place-items: center; width: 44px; height: 44px; margin-left: auto; margin-right: 8px; border-radius: 22px; background: var(--verde-muy-suave); color: var(--verde); }
 .ir-buscar span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }

@@ -293,7 +293,7 @@ async function cargarFicha(id) {
   const h = huella(x.original);
   d.original = x.original;
   d.idioma = x.idioma;
-  d.t = { ...x.libro, color: d.t?.color ?? null, sinopsis: null, traducida: false, huella: h };
+  d.t = { ...x.libro, color: d.t?.portada === x.libro.portada ? d.t?.color ?? null : null, sinopsis: null, traducida: false, huella: h };
   if (x.original && x.idioma !== 'es') {
     if (guardada?.traducida && guardada.huella === h) Object.assign(d.t, { sinopsis: guardada.sinopsis, traducida: true });
     else {
