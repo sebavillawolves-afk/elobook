@@ -123,7 +123,7 @@ export function listarSeccion(biblioteca, catalogo, estado, orden = 'fecha') {
 
 const PORTADA = /^(https:\/\/covers\.openlibrary\.org\/b\/id\/\d+-[SML]\.jpg|https:\/\/is\d+-ssl\.mzstatic\.com\/image\/thumb\/[\w./%-]+\/400x400bb\.jpg|datos\/[\w./-]+)$/;
 const ENLACE = /^https:\/\/(books|itunes)\.apple\.com\/[^\s"<>]+$/;
-const ID_REAL = /^(ol-OL\d+W|md-[\w-]{1,60})$/; // Open Library o MangaDex
+const ID_REAL = /^(ol-OL\d+W|ap-\d{1,15}|md-[\w-]{1,60})$/; // Open Library, Apple Books o MangaDex
 // Datos básicos de un título real. Como pueden venir de un archivo ajeno, se copia
 // campo por campo y se descarta lo que no tenga la forma esperada. Devuelve null si no sirve.
 export function revisarFicha(f) {
@@ -140,7 +140,8 @@ export function revisarFicha(f) {
     paginas: numero(f.paginas, 1, 99999), anio: numero(f.anio, -3000, 3000), editorial: texto(f.editorial),
     generos: Array.isArray(f.generos) ? f.generos.filter((g) => texto(g)).slice(0, 6).map((g) => g.slice(0, 40)) : [],
     sinopsis: texto(f.sinopsis, 6000), traducida: f.traducida === true, huella: texto(f.huella, 20),
-    enlace: typeof f.enlace === 'string' && f.enlace.length < 400 && ENLACE.test(f.enlace) ? f.enlace : null, // de dónde vino la contraportada fuente: tipo === 'manga' ? 'MangaDex' : 'Open Library',
+    enlace: typeof f.enlace === 'string' && f.enlace.length < 400 && ENLACE.test(f.enlace) ? f.enlace : null,
+    fuente: tipo === 'manga' ? 'MangaDex' : f.id.startsWith('ap-') ? 'Apple Books' : 'Open Library',
   };
   if (tipo === 'manga') {
     if (!Number.isInteger(f.tomos) || f.tomos < 1 || f.tomos > 2000) return null;

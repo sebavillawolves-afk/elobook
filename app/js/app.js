@@ -4,7 +4,7 @@ import { TITULOS, CATALOGO, MUESTRA } from './catalogo.js';
 import { portada, fondoDe, colorDePortada, esc } from './portadas.js';
 import { buscar, buscarPropios, claveDeAutor, encontrarAutor, libroDeArticulo, quizas, sugerencias, tambien } from './buscador.js';
 import { detalleDe, enlaceOL, obrasDeAutor } from './openlibrary.js';
-import { adelanto, clavesApple, fichaApple, listaApple, mejorar, mismoLibro, puntajeDe, votosEEUU } from './espanol.js';
+import { adelanto, clavesApple, fichaApple, libroApple, listaApple, mejorar, mismoLibro, puntajeDe, soloEnApple, votosEEUU } from './espanol.js';
 import { conservar, descargarPortadas, prepararDescargas } from './descargas.js';
 import { empiezaCon, huella, norm, recortar } from './texto.js';
 import { traducir } from './traductor.js';
@@ -22,6 +22,8 @@ const vistos = new Map();
 const detalles = new Map();
 const catalogo = { get: (id) => CATALOGO.get(id) ?? detalles.get(id)?.t ?? biblioteca.fichas[id] ?? vistos.get(id) };
 const esReal = (t) => !t.id.startsWith('ej-');
+const esFichaDeLibro = (id) => /^(ol-OL\d+W|ap-\d{1,15})$/.test(id);
+const deApple = (t) => t.id.startsWith('ap-');
 const ver = (libros) => { for (const l of libros) if (!CATALOGO.has(l.id)) vistos.set(l.id, { ...l, color: vistos.get(l.id)?.color ?? biblioteca.fichas[l.id]?.color }); };
 let rango = null; // lo elegido en "Marcar varios", para no perderlo al redibujar
 
@@ -148,7 +150,7 @@ function sinopsisReal(t, d) {
   const verOriginal = d?.verOriginal && d.original;
   const texto = verOriginal ? d.original : t.sinopsis || d?.original;
   const notas = [];
-  if (d?.estado === 'falla' && texto) notas.push('Open Library no responde ahora, así que pueden faltar datos. <button class="boton-texto" type="button" data-accion="reintentar-ficha" data-foco="reintentar">Reintentar</button>');
+  if (d?.estado === 'falla' && texto) notas.push('La fuente no responde ahora, así que pueden faltar datos. <button class="boton-texto" type="button" data-accion="reintentar-ficha" data-foco="reintentar">Reintentar</button>');
   if (d?.estado === 'traduciendo') notas.push('Traduciendo al español…');
   else if (t.traducida && texto) {
     notas.push(verOriginal ? 'Texto original.' : `Traducido automáticamente con MyMemory.${d?.original?.length > MAXIMO_TRADUCIR ? ' Son los primeros párrafos.' : ''}`);
@@ -157,10 +159,10 @@ function sinopsisReal(t, d) {
   let cuerpo;
   if (texto) cuerpo = `<div class="sinopsis"${t.traducida && !verOriginal ? '' : d?.idioma && d.idioma !== 'es' ? ` lang="${d.idioma}"` : ''}>${enParrafos(texto)}</div>`;
   else if (d?.estado === 'cargando') cuerpo = '<p class="nota" role="status">Cargando la sinopsis…</p>';
-  else if (d?.estado === 'falla') cuerpo = '<p class="nota">Open Library no responde ahora, así que faltan datos. Puedes guardar el libro igual.</p><button class="boton-texto" type="button" data-accion="reintentar-ficha" data-foco="reintentar">Reintentar</button>';
-  else cuerpo = '<p class="nota">Open Library no tiene una sinopsis de este libro.</p>';
-  const deApple = texto && t.enlace ? `<p class="nota">Texto de la editorial. <a href="${esc(t.enlace)}" ${aparte}>Ver en Apple Books</a></p>` : '';
-  return `<h2>${deApple ? 'Contraportada' : 'Sinopsis'}</h2>${cuerpo}${notas.length ? `<p class="nota">${notas.join(' ')}</p>` : ''}${deApple}<p class="nota">${t.votosDe && t.enlace ? 'Portada y puntaje de Apple Books. ' : t.votosDe ? 'Puntaje de Apple Books. ' : ''}${t.votosDe ? 'Otros datos' : 'Fuente de los datos, la portada y el puntaje'}: <a href="${esc(enlaceOL(t.id))}" ${aparte}>Open Library</a></p>`;
+  else if (d?.estado === 'falla') cuerpo = `<p class="nota">${deApple(t) ? 'Apple Books' : 'Open Library'} no responde ahora, así que faltan datos. Puedes guardar el libro igual.</p><button class="boton-texto" type="button" data-accion="reintentar-ficha" data-foco="reintentar">Reintentar</button>`;
+  else cuerpo = '<p class="nota">No encontramos una sinopsis de este libro.</p>';
+  const creditoApple = texto && t.enlace ? `<p class="nota">Texto de la editorial. <a href="${esc(t.enlace)}" ${aparte}>Ver en Apple Books</a></p>` : '';
+  return `<h2>${creditoApple ? 'Contraportada' : 'Sinopsis'}</h2>${cuerpo}${notas.length ? `<p class="nota">${notas.join(' ')}</p>` : ''}${creditoApple}${deApple(t) ? `<p class="nota">No encontramos este libro en Open Library. Los datos son de <a href="${esc(t.enlace ?? 'https://books.apple.com/cl')}" ${aparte}>Apple Books</a>, que no informa las páginas.</p>` : `<p class="nota">${t.votosDe && t.enlace ? 'Portada y puntaje de Apple Books. ' : t.votosDe ? 'Puntaje de Apple Books. ' : ''}${t.votosDe ? 'Otros datos' : 'Fuente de los datos, la portada y el puntaje'}: <a href="${esc(enlaceOL(t.id))}" ${aparte}>Open Library</a></p>`}`;
 }
 
 function verLibro(t) {
@@ -236,7 +238,7 @@ function dibujar({ nueva = false, regreso = false } = {}) {
     html = verBiblioteca(ESTADOS.some((e) => e.id === dato) ? dato : 'leyendo'); titulo = 'Mi biblioteca';
   } else if (pantalla === 'libro' && t?.tipo === 'libro') { html = verLibro(t); titulo = t.titulo; menu = 'biblioteca'; }
   else if (pantalla === 'serie' && t?.tipo === 'manga') { html = verSerie(t); titulo = t.titulo; menu = 'biblioteca'; }
-  else if (pantalla === 'libro' && /^ol-OL\d+W$/.test(dato)) { html = verCargando(detalles.get(dato)?.estado); titulo = 'Libro'; }
+  else if (pantalla === 'libro' && esFichaDeLibro(dato)) { html = verCargando(detalles.get(dato)?.estado); titulo = 'Libro'; }
   else if (pantalla === 'buscar') { if (nueva) prepararBusqueda(dato, extra, regreso); html = verBuscar(); titulo = dato ? `Buscar ${dato}` : 'Buscar'; menu = 'explorar'; }
   else if (pantalla === 'obra') { html = verCargando(); titulo = extra; menu = 'explorar'; }
   else if (pantalla === 'autor') { location.replace(buscarAutorEn(extra, dato)); return; } // enlaces antiguos
@@ -255,7 +257,7 @@ function dibujar({ nueva = false, regreso = false } = {}) {
   if (foco) principal.querySelector(`[data-foco="${foco}"]`)?.focus({ preventScroll: true });
   if (pantalla === 'buscar') { pintarBusqueda(); if (cursor !== null) $('#q').setSelectionRange(cursor, cursor); }
   if (t && esReal(t)) colorear(t);
-  if (pantalla === 'libro' && /^ol-OL\d+W$/.test(dato) && !detalles.has(dato)) cargarFicha(dato);
+  if (pantalla === 'libro' && esFichaDeLibro(dato) && !detalles.has(dato)) cargarFicha(dato);
   if (pantalla === 'obra' && nueva) abrirObra(dato, extra);
 }
 
@@ -302,6 +304,24 @@ async function cargarFicha(id) {
     return;
   }
   const mostrar = () => { if (ruta().pantalla === 'libro' && ruta().dato === id) dibujar(); };
+  if (id.startsWith('ap-')) {
+    try {
+      const base = await libroApple(id);
+      if (!base) { d.estado = d.t ? 'falla' : 'nada'; mostrar(); return; }
+      const { idioma, ...t } = base;
+      const { puntaje: estrellas, lectores, votosDe } = d.t ?? {};
+      d.t = { ...t, ...(votosDe ? { puntaje: estrellas, lectores, votosDe } : {}), color: d.t?.portada === t.portada ? d.t?.color ?? null : null, traducida: false };
+      mostrar();
+      const c = await fichaApple(t).catch(() => null);
+      if (c) d.t = { ...d.t, portada: c.portada ?? d.t.portada, sinopsis: c.texto ?? d.t.sinopsis, enlace: c.enlace ?? d.t.enlace, ...puntajeDe(c) };
+      d.idioma = idioma;
+      d.estado = 'listo';
+      mostrar();
+      await actualizarFicha(d.t);
+      await guardarCache(`ficha2:${id}`, { t: d.t, idioma }, c ? null : 1);
+    } catch (e) { console.warn(e); d.estado = 'falla'; mostrar(); }
+    return;
+  }
   // La contraportada en español llega primero: se muestra mientras responde Open Library.
   let fallo = false;
   const pedir = (t) => fichaApple(t).catch((e) => { console.warn(e); fallo = true; return null; });
@@ -349,12 +369,14 @@ async function cargarFicha(id) {
 // Una sugerencia de Wikipedia se convierte en la ficha del libro; si no existe, en una búsqueda.
 async function abrirObra(wikidata, titulo) {
   const aqui = location.hash;
-  // "de:Autor" viene de un resultado de Apple Books que aún no tenía su ficha.
-  const a = { titulo, nota: wikidata.startsWith('de:') ? `Libro de ${wikidata.slice(3)}` : '', wikidata: /^Q\d+$/.test(wikidata) ? wikidata : null };
+  // "ap-…" es un resultado de Apple Books: se prefiere su ficha de Open Library, si existe.
+  const apple = /^ap-\d{1,15}$/.test(wikidata) ? vistos.get(wikidata) ?? await libroApple(wikidata).catch(() => null) : null;
+  if (apple) ver([apple]);
+  const a = { titulo, nota: apple ? `Libro de ${apple.autor}` : '', wikidata: /^Q\d+$/.test(wikidata) ? wikidata : null };
   const l = await libroDeArticulo(a).catch(() => null);
   if (location.hash !== aqui) return;
   if (l) ver([l]);
-  location.replace(l ? `#/libro/${l.id}` : `#/buscar/${encodeURIComponent(titulo)}`);
+  location.replace(l || apple ? `#/libro/${(l ?? apple).id}` : `#/buscar/${encodeURIComponent(titulo)}`);
 }
 
 /* ---------- Buscador ---------- */
@@ -399,7 +421,7 @@ function resaltar(titulo, escrito) {
 const mayuscula = (s) => s && s[0].toUpperCase() + s.slice(1);
 // Un resultado es { t } si es un título conocido, o { a } si es una sugerencia de Wikipedia.
 function pieza({ t, a, p, cargando }, grande) {
-  if (p) return `<a class="${grande ? 'grande' : 'fila'}" href="#/obra/${encodeURIComponent(`de:${p.autor}`)}/${encodeURIComponent(p.titulo)}">${portada({ ...p, id: '' }, null, { decorativa: true })}<span><b>${esc(p.titulo)}</b><em>${esc(p.autor)}</em>${puntaje(p)}</span></a>`;
+  if (p) return `<a class="${grande ? 'grande' : 'fila'}" href="#/obra/${p.id}/${encodeURIComponent(p.titulo)}">${portada(p, null, { decorativa: true })}<span><b>${esc(p.titulo)}</b><em>${esc(p.autor)}</em>${puntaje(p)}</span></a>`;
   const marcar = busqueda.fase === 'sugiriendo' ? (s) => resaltar(s, busqueda.texto) : esc;
   if (a) {
     const href = a.tipo === 'autor' ? esc(buscarAutorEn(a.titulo, a.clave ?? a.wikidata)) : `#/obra/${a.wikidata ?? '-'}/${encodeURIComponent(a.titulo)}`;
@@ -485,6 +507,8 @@ async function mostrarAdelanto(b, texto, soloAutor) {
   const lista = adelanto(await b.apple.chile, texto, soloAutor);
   if (busqueda !== b || b.fase !== 'buscando' || !lista.length) return;
   const ya = new Set(b.items.map((x) => norm(x.t.titulo)));
+  b.previos = lista;
+  ver(lista);
   b.items = [...b.items, ...lista.filter((p) => !ya.has(norm(p.titulo))).map((p) => ({ p }))];
   b.adelanto = true;
   pintarBusqueda();
@@ -492,15 +516,21 @@ async function mostrarAdelanto(b, texto, soloAutor) {
 // Lista definitiva: los libros de Open Library con portada y estrellas de Apple. Los que ya se
 // veían conservan su lugar, para que la lista no salte; los demás van después.
 async function unir(b, libros) {
+  const soloAutor = b.modo === 'autor';
   const todas = await b.apple.todas;
   const mejorados = libros.map((l) => mejorar(l, todas));
-  const vistosAntes = b.items.filter((x) => x.p).map((x) => x.p);
+  const extras = soloEnApple(todas, mejorados, b.texto, soloAutor);
   const r = new Set();
-  for (const p of vistosAntes) {
-    const l = mejorados.filter((m) => !r.has(m) && mismoLibro({ trackName: p.titulo, artistName: p.autor }, m)).sort((x, y) => y.lectores - x.lectores)[0];
+  for (const p of b.previos ?? []) {
+    const extra = extras.find((x) => x.id === p.id || (norm(x.titulo) === norm(p.titulo) && norm(x.autor) === norm(p.autor)));
+    const l = extra ?? mejorados.filter((m) => !r.has(m) && mismoLibro({ trackName: p.titulo, artistName: p.autor }, m)).sort((x, y) => y.lectores - x.lectores)[0];
     if (l) r.add(l);
   }
-  return [...new Set([...r, ...mejorados])];
+  // Si ya lo tienes guardado desde la otra fuente, se muestra ese, para no guardarlo dos veces.
+  const mios = Object.values(biblioteca.fichas).filter((f) => f.tipo === 'libro');
+  const guardado = (l) => biblioteca.fichas[l.id] ?? mios.find((f) => f.id.slice(0, 3) !== l.id.slice(0, 3) && mismoLibro({ trackName: l.titulo, artistName: l.autor }, f) === 2) ?? l;
+  const ya = new Set();
+  return [...r, ...mejorados, ...extras].map(guardado).filter((l) => !ya.has(l.id) && ya.add(l.id));
 }
 // ref: número del autor en Open Library (OL…A) o en Wikidata (Q…), si ya se eligió uno.
 async function buscarPorAutor(texto, ref) {
@@ -519,13 +549,13 @@ async function buscarPorAutor(texto, ref) {
       Object.assign(b, { autor: a?.nombre ?? texto, otros: a?.otros, fase: 'listo', items: obras.map((l) => ({ t: catalogo.get(l.id) })) });
       if (busqueda === b) pintarBusqueda();
     };
-    const primeras = await unir(b, a ? await obrasDeAutor(a.clave) : []);
-    mostrar(primeras);
+    const primeras = a ? await obrasDeAutor(a.clave) : [];
+    mostrar(await unir(b, primeras));
     // Si tiene muchos libros, el resto se agrega al final sin mover lo que ya se ve.
     if (primeras.length >= 15) {
       const ya = new Set(primeras.map((l) => l.id));
-      const todas = await b.apple.todas;
-      mostrar([...primeras, ...(await obrasDeAutor(a.clave, 100).catch(() => [])).map((l) => mejorar(l, todas)).filter((l) => !ya.has(l.id) && !primeras.some((x) => norm(x.titulo) === norm(l.titulo)))]);
+      const mas = await obrasDeAutor(a.clave, 100).catch(() => []);
+      mostrar(await unir(b, [...primeras, ...mas.filter((l) => !ya.has(l.id) && !primeras.some((x) => norm(x.titulo) === norm(l.titulo)))]));
     }
     return;
   } catch (e) { console.warn(e); b.falla = true; b.autor = texto; }
@@ -621,7 +651,7 @@ async function aplicar(cambios, texto, fichas = {}) {
 function descargar(claves = []) {
   conservar();
   descargarPortadas(Object.values(biblioteca.fichas));
-  for (const id of new Set(claves.map((c) => partesDe(c).tituloId))) if (id.startsWith('ol-') && biblioteca.fichas[id] && !detalles.has(id)) cargarFicha(id);
+  for (const id of new Set(claves.map((c) => partesDe(c).tituloId))) if (esFichaDeLibro(id) && biblioteca.fichas[id] && !detalles.has(id)) cargarFicha(id);
 }
 async function reemplazar(nueva, texto) {
   const antes = biblioteca;
@@ -865,7 +895,7 @@ setTimeout(async () => {
   let n = 0;
   for (const id of Object.keys(biblioteca.fichas)) {
     if (n >= 5 || !navigator.onLine) break;
-    if (!id.startsWith('ol-') || detalles.has(id) || await leerCache(`ficha2:${id}`)) continue;
+    if (!esFichaDeLibro(id) || detalles.has(id) || await leerCache(`ficha2:${id}`)) continue;
     n++;
     await cargarFicha(id);
   }
