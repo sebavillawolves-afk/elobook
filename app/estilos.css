@@ -19,7 +19,7 @@ a { color: inherit; text-decoration: none; }
 button, input, select { font: inherit; color: inherit; }
 button { cursor: pointer; touch-action: manipulation; }
 :focus-visible { outline: 3px solid var(--verde); outline-offset: 2px; }
-main { outline: none; display: block; }
+main, main:focus-visible { outline: none; display: block; }
 .nota { font-size: 14px; line-height: 1.45; color: var(--texto2); }
 .saltar { position: fixed; left: 8px; top: -60px; z-index: 30; background: #FFF; padding: 12px; }
 .saltar:focus { top: 8px; }
@@ -151,6 +151,49 @@ dialog .campo { width: 100%; margin: 6px 0 16px; }
 
 @media (max-width: 359px) { .repisa { column-gap: 12px; } .pie .puntaje { gap: 3px; font-size: 12px; } .pie .estrellas, .ficha .pie .estrellas { --t: 11px; } .secciones span, .estados button { font-size: 12px; } .secciones { padding: 0 8px 14px; gap: 4px; } .secciones a { padding: 8px 5px; } }
 
+/* Buscador */
+.ir-buscar { display: grid; place-items: center; width: 44px; height: 44px; margin-left: auto; margin-right: 8px; border-radius: 22px; background: var(--verde-muy-suave); color: var(--verde); }
+.ir-buscar span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.campo-buscar { display: flex; align-items: center; gap: 10px; min-height: 48px; margin: 0 var(--margen) 14px; padding: 0 14px; border: 1px solid var(--borde); border-radius: 6px; color: var(--texto2); }
+.campo-buscar svg, .buscar svg.lupa { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.buscar-arriba { background: var(--gris); padding: calc(14px + env(safe-area-inset-top)) 24px 24px; transition: background-color .25s; }
+.buscar-arriba form { display: flex; align-items: center; gap: 10px; border-bottom: 2px solid var(--tinta); }
+.buscar-arriba form:focus-within { border-color: var(--verde); }
+.buscar-arriba input { flex: 1; min-width: 0; height: 52px; border: 0; outline: 0; background: none; font-size: 22px; font-weight: 500; padding: 0; appearance: none; }
+.buscar-arriba input::placeholder { color: var(--texto2); opacity: 1; }
+.buscar-arriba input::-webkit-search-cancel-button { display: none; }
+.borrar { width: 44px; height: 44px; flex: none; border: 0; background: none; display: grid; place-items: center; padding: 0; }
+.borrar svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+#destacado { padding-top: 22px; } #destacado:empty { display: none; }
+#destacado > p { font-size: 15px; line-height: 1.45; color: var(--texto2-color); }
+#destacado h1 { font-size: 24px; font-weight: 700; margin: 14px 0 16px; letter-spacing: -.01em; }
+.grande { display: flex; align-items: center; gap: 20px; }
+.grande .portada, .grande .espera { width: 122px; flex: none; box-shadow: 0 10px 20px rgba(23,33,30,.25); }
+.espera { aspect-ratio: 2 / 3; background: rgba(23,33,30,.1); box-shadow: none !important; }
+.grande > span { flex: 1; min-width: 0; }
+.grande b { display: block; font-size: 25px; font-weight: 700; line-height: 1.15; letter-spacing: -.01em; overflow-wrap: anywhere; }
+.grande em { display: block; font-style: normal; font-size: 15px; color: var(--texto2-color); margin: 8px 0 0; }
+.grande .puntaje { font-size: 15px; margin-top: 10px; } .grande .estrellas { --t: 15px; }
+.grande .puntaje.sin { color: var(--texto2-color); }
+mark { background: none; color: var(--verde); }
+.estado-ya { font-size: 14px; font-weight: 600; color: var(--verde); flex: none; }
+.grande .estado-ya { display: block; margin-top: 10px; font-size: 15px; }
+.buscar-lista { padding: 4px 24px 28px; }
+.buscar-lista h2 { padding: 20px 0 4px; }
+.fila { display: flex; align-items: center; gap: 16px; padding: 12px 0; min-height: 66px; border-bottom: 1px solid var(--linea); }
+.fila > .portada { width: 52px; flex: none; box-shadow: none; }
+.fila > span:not(.estado-ya) { flex: 1; min-width: 0; }
+.fila b { display: block; font-size: 17px; font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; }
+.fila em { display: block; font-style: normal; font-size: 14px; color: var(--texto2); margin: 4px 0 5px; }
+.fila .puntaje { font-size: 13px; } .fila .estrellas { --t: 13px; }
+.buscar-lista .boton { width: 100%; margin-top: 18px; overflow-wrap: anywhere; padding: 8px 20px; }
+.buscar-lista .nota { margin-top: 18px; }
+.nota a, .autor a { color: var(--verde); font-weight: 600; } .nota a { text-decoration: underline; display: inline-block; padding: 4px 0; }
+.nota .boton-texto { text-decoration: underline; font-size: inherit; }
+.sinopsis p + p { margin-top: 12px; }
+.sinopsis { overflow-wrap: anywhere; }
+.autor a { display: inline-flex; align-items: center; min-height: 32px; }
+
 /* Tableta y computador */
 @media (min-width: 800px) {
   :root { --margen: 48px; --repisa: 6px; }
@@ -187,6 +230,20 @@ dialog .campo { width: 100%; margin: 6px 0 16px; }
   .serie-fila p { font-size: 20px; }
   .tomos-rotulo { padding: 36px var(--margen) 18px; } .tomos-rotulo span { font-size: 18px; }
   .varios { max-width: 640px; margin-top: 40px; }
+  .ir-buscar { display: flex; align-items: center; gap: 10px; width: min(300px, 26vw); height: 44px; margin-right: 0; padding: 0 14px; border: 1px solid var(--borde); border-radius: 6px; background: none; color: var(--texto2); }
+  body:not([data-pantalla=inicio]) .cabecera > .ir-buscar { display: flex; }
+  body[data-pantalla=buscar] .cabecera > .ir-buscar { visibility: hidden; }
+  .ir-buscar span { position: static; width: auto; height: auto; clip-path: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ir-buscar + .boton-respaldo { margin-left: 0; flex: none; }
+  .cabecera { gap: 24px; }
+  .campo-buscar { display: none; }
+  .buscar { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); min-height: calc(100dvh - 130px); }
+  .buscar-arriba { padding: 36px 48px 56px; } .buscar-arriba input { font-size: 32px; }
+  #destacado { padding-top: 40px; } #destacado h1 { font-size: 30px; }
+  .grande { gap: 36px; flex-wrap: wrap; } .grande > span { flex: 1 1 200px; }
+  .grande .portada, .grande .espera { width: min(260px, 45%); }
+  .grande b { font-size: 36px; } .grande em { font-size: 17px; } .grande .puntaje { font-size: 16px; } .grande .estrellas { --t: 18px; }
+  .buscar-lista { padding: 24px 48px 40px; } .buscar-lista .boton { width: auto; }
   #aviso { bottom: 24px; }
 }
 @media (max-width: 799px) { .libro-cuerpo { padding-bottom: 4px; } }

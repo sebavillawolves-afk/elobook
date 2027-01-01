@@ -1,6 +1,8 @@
 // Reglas de la biblioteca. Sin pantalla ni almacenamiento, para poder probarlas solas.
 //
-// Una biblioteca es { version: 1, lecturas: { [clave]: lectura } }.
+// Una biblioteca es { version: 1, lecturas: { [clave]: lectura }, fichas: { [id]: ficha } }.
+// Las fichas son los datos básicos de cada título real guardado, para verlo sin conexión
+// y llevarlo en el respaldo. Los títulos de ejemplo no la necesitan.
 // La clave es el id del libro, o "idSerie#3" para el tomo 3 de una serie.
 // Una lectura es { estado, fecha, actualizado }:
 //   estado       leyendo | porleer | leido | abandonado
@@ -18,7 +20,7 @@ export const ESTADOS = [
 const IDS = new Set(ESTADOS.map((e) => e.id));
 export const nombreEstado = (id) => ESTADOS.find((e) => e.id === id)?.uno ?? 'Guardar';
 
-export const bibliotecaVacia = () => ({ version: VERSION, lecturas: {} });
+export const bibliotecaVacia = () => ({ version: VERSION, lecturas: {}, fichas: {} });
 
 export const claveDe = (tituloId, tomo = null) => (tomo === null ? tituloId : `${tituloId}#${tomo}`);
 
@@ -50,8 +52,9 @@ export function crearLectura(estado, { fecha, ahora = new Date() } = {}) {
 }
 
 // Los cambios son { [clave]: lectura, o null para quitarla }.
-// Devuelve la biblioteca nueva y el cambio inverso, que sirve para deshacer.
-export function aplicarCambios(biblioteca, cambios) {
+// fichas: { [id]: ficha } de los títulos reales que se guardan o actualizan.
+// Devuelve la biblioteca nueva, el cambio inverso y las fichas que salieron, para deshacer.
+export function aplicarCambios(biblioteca, cambios, fichas = {}) {
   const lecturas = { ...biblioteca.lecturas };
   const inverso = {};
   for (const [clave, lectura] of Object.entries(cambios)) {
@@ -59,7 +62,12 @@ export function aplicarCambios(biblioteca, cambios) {
     if (lectura === null) delete lecturas[clave];
     else lecturas[clave] = lectura;
   }
-  return { biblioteca: { ...biblioteca, lecturas }, inverso };
+  // Solo quedan las fichas de títulos con alguna lectura.
+  const usados = new Set(Object.keys(lecturas).map((c) => partesDe(c).tituloId));
+  const quedan = {};
+  const salen = {};
+  for (const [id, f] of Object.entries({ ...biblioteca.fichas, ...fichas })) (usados.has(id) ? quedan : salen)[id] = f;
+  return { biblioteca: { ...biblioteca, lecturas, fichas: quedan }, inverso, fichas: salen };
 }
 
 // Marca como leídos los tomos del rango. Los ya leídos conservan su fecha.
@@ -113,6 +121,32 @@ export function listarSeccion(biblioteca, catalogo, estado, orden = 'fecha') {
   });
 }
 
+const PORTADA = /^(https:\/\/covers\.openlibrary\.org\/b\/id\/\d+-[SML]\.jpg|datos\/[\w./-]+)$/;
+const ID_REAL = /^(ol-OL\d+W|md-[\w-]{1,60})$/; // Open Library o MangaDex
+// Datos básicos de un título real. Como pueden venir de un archivo ajeno, se copia
+// campo por campo y se descarta lo que no tenga la forma esperada. Devuelve null si no sirve.
+export function revisarFicha(f) {
+  if (f === null || typeof f !== 'object' || !ID_REAL.test(f.id) || typeof f.titulo !== 'string' || !f.titulo.trim()) return null;
+  const texto = (x, largo = 300) => (typeof x === 'string' && x.trim() ? x.slice(0, largo) : null);
+  const numero = (x, min, max) => (Number.isFinite(x) && x >= min && x <= max ? x : null);
+  const tipo = f.id.startsWith('md-') ? 'manga' : 'libro';
+  const ficha = {
+    id: f.id, tipo, titulo: texto(f.titulo), original: texto(f.original), autor: texto(f.autor) ?? 'Autor desconocido',
+    autorId: /^OL\d+A$/.test(f.autorId) ? f.autorId : null,
+    portada: typeof f.portada === 'string' && PORTADA.test(f.portada) && !f.portada.includes('..') ? f.portada : null,
+    color: /^#[\dA-F]{6}$/i.test(f.color) ? f.color : null,
+    puntaje: numero(f.puntaje, 0, 5), lectores: numero(f.lectores, 0, 1e9) ?? 0,
+    paginas: numero(f.paginas, 1, 99999), anio: numero(f.anio, -3000, 3000), editorial: texto(f.editorial),
+    generos: Array.isArray(f.generos) ? f.generos.filter((g) => texto(g)).slice(0, 6).map((g) => g.slice(0, 40)) : [],
+    sinopsis: texto(f.sinopsis, 6000), traducida: f.traducida === true, huella: texto(f.huella, 20), fuente: tipo === 'manga' ? 'MangaDex' : 'Open Library',
+  };
+  if (tipo === 'manga') {
+    if (!Number.isInteger(f.tomos) || f.tomos < 1 || f.tomos > 2000) return null;
+    ficha.tomos = f.tomos;
+  }
+  return ficha;
+}
+
 const existeEn = (catalogo, clave) => {
   const { tituloId, tomo } = partesDe(clave);
   const t = catalogo.get(tituloId);
@@ -127,9 +161,17 @@ export function revisarBiblioteca(datos, catalogo) {
   if (!esObjeto(datos) || !esObjeto(datos.lecturas)) throw new Error('El archivo no es un respaldo de Elobook.');
   if (datos.version !== VERSION) throw new Error('El respaldo es de otra versión de Elobook.');
   const biblioteca = bibliotecaVacia();
+  const fichas = new Map();
+  if (esObjeto(datos.fichas)) {
+    for (const [id, f] of Object.entries(datos.fichas)) {
+      const buena = revisarFicha(f);
+      if (buena && buena.id === id) fichas.set(id, buena);
+    }
+  }
+  const conocidos = { get: (id) => fichas.get(id) ?? catalogo.get(id) };
   let omitidas = 0;
   for (const [clave, l] of Object.entries(datos.lecturas)) {
-    const sirve = esObjeto(l) && IDS.has(l.estado) && existeEn(catalogo, clave)
+    const sirve = esObjeto(l) && IDS.has(l.estado) && existeEn(conocidos, clave)
       && (l.estado !== 'leido' || l.fecha === null || fechaValida(l.fecha));
     if (!sirve) { omitidas++; continue; }
     biblioteca.lecturas[clave] = {
@@ -137,12 +179,14 @@ export function revisarBiblioteca(datos, catalogo) {
       fecha: l.estado === 'leido' ? l.fecha : null,
       actualizado: Number.isFinite(l.actualizado) ? l.actualizado : 0,
     };
+    const { tituloId } = partesDe(clave);
+    if (fichas.has(tituloId)) biblioteca.fichas[tituloId] = fichas.get(tituloId);
   }
   return { biblioteca, omitidas };
 }
 
 export function crearRespaldo(biblioteca, ahora = new Date()) {
-  return JSON.stringify({ app: 'elobook', version: VERSION, creado: ahora.toISOString(), lecturas: biblioteca.lecturas }, null, 2);
+  return JSON.stringify({ app: 'elobook', version: VERSION, creado: ahora.toISOString(), lecturas: biblioteca.lecturas, fichas: biblioteca.fichas }, null, 2);
 }
 
 export function leerRespaldo(texto, catalogo) {
