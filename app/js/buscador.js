@@ -1,7 +1,7 @@
 // Cómo se busca: sugerencias mientras se escribe, resultados y "Quizás quisiste decir".
 // Combina lo propio (biblioteca y catálogo de mangas), Wikipedia en español y Open Library.
 
-import { cobertura, empiezaCon, norm, palabras, parecido, variantes } from './texto.js';
+import { claveTitulo, cobertura, empiezaCon, norm, palabras, parecido, variantes } from './texto.js';
 import { pedirJSON, recordar } from './red.js';
 import { buscarAutor, buscarLibros, libroPorId, obrasDeAutor } from './openlibrary.js';
 
@@ -60,7 +60,8 @@ const numeroOL = (wikidata) => recordar(`wd:${wikidata}`, 90, async () => {
 async function masLeido(l) {
   if (l.lectores >= 10 || !l.autorId) return l;
   const obras = await obrasDeAutor(l.autorId).catch(() => []);
-  return obras.find((o) => norm(o.titulo) === norm(l.titulo) && o.lectores > l.lectores) ?? l;
+  const mejor = obras.find((o) => claveTitulo(o.titulo) === claveTitulo(l.titulo) && o.lectores > l.lectores);
+  return mejor ? { ...mejor, titulo: l.titulo } : l;
 }
 
 // Del artículo al libro de Open Library, o null.
@@ -94,7 +95,7 @@ export async function buscar(escrito) {
   let libros = buenos;
   const exacto = wiki.status === 'fulfilled' ? wiki.value : null;
   if (exacto) {
-    const repetido = (l) => l.id === exacto.id || (norm(l.titulo) === norm(exacto.titulo) && (l.autorId === exacto.autorId || l.autor === exacto.autor));
+    const repetido = (l) => l.id === exacto.id || (claveTitulo(l.titulo) === claveTitulo(exacto.titulo) && (l.autorId === exacto.autorId || l.autor === exacto.autor));
     const primero = buenos[0];
     libros = [exacto, ...buenos.filter((l) => !repetido(l))];
     // Si otro libro es mucho más conocido y calza igual, conserva el primer lugar.

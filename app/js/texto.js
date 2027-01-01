@@ -25,6 +25,8 @@ export function palabras(s) {
   const utiles = todas.filter((p) => !COMUNES.has(p));
   return utiles.length ? utiles : todas;
 }
+// Para saber si dos títulos son el mismo: "El crimen y el castigo" = "Crimen y castigo".
+export const claveTitulo = (s) => palabras(s).join(' ');
 // Qué parte de lo escrito aparece en el texto, aunque tenga errores. De 0 a 1.
 // Una palabra que no se parece a ninguna cuenta 0: así "sambra" no llega a "Dumas".
 export function cobertura(escrito, texto) {

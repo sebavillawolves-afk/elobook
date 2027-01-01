@@ -1,7 +1,7 @@
 // Libros de Open Library: búsqueda, ficha y autores, ya ordenados y sin duplicados.
 // Cada libro sale con la misma forma que usa el resto de la app (ver revisarFicha en biblioteca.js).
 
-import { cobertura, contiene, esLatino, generosDe, idiomaDe, limpiarSinopsis, limpiarTitulo, norm, parecido, recortar } from './texto.js';
+import { claveTitulo, cobertura, contiene, esLatino, generosDe, idiomaDe, limpiarSinopsis, limpiarTitulo, norm, parecido, recortar } from './texto.js';
 import { leerCache, pedirJSON, recordar } from './red.js';
 
 const OL = 'https://openlibrary.org';
@@ -66,7 +66,7 @@ const popular = (l) => Math.log10(1 + l.ediciones + l.lectores);
 export function sinDuplicados(libros) {
   const grupos = new Map();
   for (const l of libros) {
-    const titulo = norm(l.titulo);
+    const titulo = claveTitulo(l.titulo);
     const lista = grupos.get(titulo) ?? grupos.set(titulo, []).get(titulo);
     const igual = lista.find((x) => x._claves.some((c) => l._claves.includes(c)) || x.autor === l.autor
       || x._autores.concat(x._otros).some((a) => l._autores.some((b) => parecido(a, b) >= 0.85)));
@@ -143,7 +143,7 @@ export function elegirEdicion(ediciones, titulo) {
     if (nota(t) > nota(g.t)) g.t = t;
   }
   const comun = [...nombres.values()].sort((a, b) => b.n - a.n || a.t.length - b.t.length)[0]?.t;
-  const nombre = nombres.get(norm(titulo))?.t ?? comun ?? null;
+  const nombre = (comun && claveTitulo(comun) === claveTitulo(titulo) ? comun : nombres.get(norm(titulo))?.t) ?? comun ?? null;
   const textos = es.map((e) => textoDe(e.description)).filter((t) => t.length >= 80 && idiomaDe(t) === 'es');
   const largo = (t) => (t.length <= 1800 ? t.length : 1800 - (t.length - 1800) / 4);
   const completa = (e) => (norm(limpiarTitulo(e.title)) === norm(nombre) ? 2 : 0) + (e.number_of_pages > 20 ? 1 : 0) + (e.publishers?.length ? 1 : 0) + (e.covers?.[0] > 0 ? 1 : 0);
