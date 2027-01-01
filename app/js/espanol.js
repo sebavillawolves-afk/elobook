@@ -2,7 +2,7 @@
 // para los tres: el texto viene de la editorial y votan muchas más personas que en Open Library.
 // Sus condiciones piden enlazar a la tienda junto al contenido y admiten unas 20 consultas por minuto.
 
-import { claveTitulo, cobertura, idiomaDe, limpiarSinopsis, limpiarTitulo, norm } from './texto.js';
+import { claveTitulo, cobertura, contiene, idiomaDe, limpiarSinopsis, limpiarTitulo, norm } from './texto.js';
 import { ErrorDeFuente, guardarCache, leerCache, pedirJSON, recordar } from './red.js';
 
 // Guías, resúmenes y paquetes que nombran al libro sin serlo.
@@ -91,7 +91,7 @@ export const fichaApple = (t) => recordar(claveFicha(t), 60, async () => {
 const claveEEUU = (t) => `ap2:us:${norm(t.original ?? t.titulo)}:${norm(t.autor)}`;
 export const votosEEUU = (t) => recordar(claveEEUU(t), 60, async () => (t.autor === 'Autor desconocido' ? { votos: 0, suma: 0 }
   : sumarVotos(await tienda('us', `${t.original ?? t.titulo} ${t.autor.split(' y ')[0]}`), t)));
-export const clavesApple = (t) => [claveFicha(t), claveEEUU(t)];
+export const clavesApple = (t) => [claveFicha(t), claveEEUU(t), claveLibro(t.id)];
 
 /* ---------- Listas ---------- */
 // Lo que tiene Apple para una búsqueda, reducido a lo que se usa.
@@ -112,7 +112,7 @@ export function mejorar(libro, resultados) {
 
 // Títulos para mostrar mientras responde Open Library, sin repetir.
 // Solo en español o inglés, y primero los que están en español.
-export function adelanto(resultados, escrito, soloAutor = false) {
+export function adelanto(resultados, escrito, soloAutor = false, maximo = 15) {
   const ya = new Set();
   const r = [];
   for (const x of resultados) {
@@ -123,7 +123,37 @@ export function adelanto(resultados, escrito, soloAutor = false) {
     const clave = `${claveTitulo(titulo)}|${norm(autor).split(' ').pop()}`;
     if (ya.has(clave)) continue;
     ya.add(clave);
-    r.push({ titulo, autor, portada: portadaDe(x), puntaje: null, lectores: 0, ...puntajeDe(sumarVotos([x], { titulo, autor })), idioma: x.idioma });
+    r.push({ ...basico(x), ...puntajeDe(sumarVotos(soloAutor || maximo > 15 ? resultados : [x], { titulo, autor })), idioma: x.idioma });
   }
-  return r.sort((a, b) => (b.idioma === 'es') - (a.idioma === 'es')).slice(0, 15).map(({ idioma, ...p }) => p);
+  return r.sort((a, b) => (b.idioma === 'es') - (a.idioma === 'es')).slice(0, maximo);
 }
+
+/* ---------- Libros que solo tiene Apple ---------- */
+// Novedades que aún no están en Open Library. Su id es "ap-" y el número de Apple.
+const numero = (x) => String(x.trackViewUrl ?? '').match(/\/id(\d{1,15})/)?.[1];
+function basico(x) {
+  return {
+    id: `ap-${numero(x)}`, tipo: 'libro', titulo: limpiarTitulo(x.trackName) || 'Sin título', original: null,
+    autor: String(x.artistName ?? '').split(/ & |, /)[0] || 'Autor desconocido', autorId: null, portada: portadaDe(x),
+    puntaje: null, lectores: 0, paginas: null, anio: null, editorial: null, generos: [], fuente: 'Apple Books',
+    enlace: ENLACE.test(x.trackViewUrl ?? '') ? x.trackViewUrl : null,
+  };
+}
+// Los de Apple que valen la pena y no están entre los libros ya encontrados: en español y con
+// algún voto, o con el título tal como se escribió.
+export const soloEnApple = (resultados, libros, escrito, soloAutor) => adelanto(resultados, escrito, soloAutor, 60)
+  .filter((p) => p.idioma === 'es' && (soloAutor || contiene(escrito, `${p.titulo} ${p.autor}`))
+    && (claveTitulo(p.titulo) === claveTitulo(escrito) || sumarVotos(resultados, p).votos > 0)
+    && !libros.some((l) => mismoLibro({ trackName: p.titulo, artistName: p.autor }, l) || mismoLibro({ trackName: l.titulo, artistName: l.autor }, p)));
+
+const claveLibro = (id) => `ap2:libro:${id}`;
+export const libroApple = (id) => recordar(claveLibro(id), 60, async () => {
+  for (const country of ['cl', 'mx', 'es']) {
+    const x = (await pedirJSON(`https://itunes.apple.com/lookup?${new URLSearchParams({ id: id.slice(3), country })}`, { intentos: 1, espera: 8000 })).results?.find((r) => r.kind === 'ebook');
+    if (!x) continue;
+    const temas = (x.genres ?? []).filter((g) => g !== 'Libros');
+    const texto = soloRelato(limpiarSinopsis(x.description));
+    return { ...basico({ ...x, trackViewUrl: x.trackViewUrl }), id, anio: Number(String(x.releaseDate ?? '').slice(0, 4)) || null, generos: temas.slice(0, 3), sinopsis: texto.length >= 30 ? texto.slice(0, 6000) : null, idioma: idiomaDe(texto) };
+  }
+  return null;
+});

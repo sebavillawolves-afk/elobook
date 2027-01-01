@@ -133,9 +133,11 @@ def simular(ctx, estado):
             return dar({'query': {'pages': {str(x['index']): x for x in paginas}}})
         if u.path == '/search.json' and estado.get('lenta'): time.sleep(1.5)
         if h == 'openlibrary.org' and estado.get('sinOL'): return ruta.abort()
+        if u.path == '/lookup' and estado.get('apple'): return dar({'results': [{'kind': 'ebook', 'trackName': 'La boya (Costa 1)', 'artistName': 'Ana Prado', 'trackViewUrl': 'https://books.apple.com/cl/book/id77', 'description': 'Una mujer encuentra una boya en la playa y decide seguir su rastro por la costa.', 'genres': ['Libros', 'Ficción'], 'releaseDate': '2026-11-02T08:00:00Z', 'artworkUrl100': 'https://is1-ssl.mzstatic.com/image/thumb/P1/v4/b.jpg/100x100bb.jpg'}]})
         if h == 'itunes.apple.com':
             return dar({'results': [
                 {'trackName': 'El faro dormido', 'artistName': 'Ana Prado', 'trackViewUrl': 'https://books.apple.com/cl/book/id1', 'description': CONTRA, 'userRatingCount': 1000, 'averageUserRating': 4.5, 'artworkUrl100': 'https://is1-ssl.mzstatic.com/image/thumb/P1/v4/a.jpg/100x100bb.jpg'},
+                {'kind': 'ebook', 'trackName': 'La boya', 'artistName': 'Ana Prado', 'trackViewUrl': 'https://books.apple.com/cl/book/id77', 'description': 'Una mujer encuentra una boya en la playa y decide seguir su rastro por la costa, hasta que el mar le devuelve una historia que no quería recordar.', 'userRatingCount': 20, 'averageUserRating': 4, 'genres': ['Libros', 'Ficción'], 'releaseDate': '2026-11-02T08:00:00Z', 'artworkUrl100': 'https://is1-ssl.mzstatic.com/image/thumb/P1/v4/b.jpg/100x100bb.jpg'},
                 {'trackName': 'El far adormit', 'artistName': 'Ana Prado', 'trackViewUrl': 'https://books.apple.com/cl/book/id2', 'description': 'La Marina torna al poble.'}] if estado.get('apple') else []})
         if u.path == '/search/authors.json':
             return dar({'docs': [{'key': 'OL8A', 'name': 'Luis Prado', 'readinglog_count': 2, 'work_count': 3, 'top_work': 'Otro'}, {'key': 'OL7A', 'name': 'Ana Prado', 'readinglog_count': 90, 'work_count': 2, 'top_work': 'El faro dormido'}] if 'prado' in q['q'].lower() else []})
@@ -249,6 +251,13 @@ def probar_mejoras(nav, nombre, opciones):
     p.locator('dialog').get_by_role('button', name='Leyendo', exact=True).click(); p.wait_for_selector('.grande .estado-ya:text-is("Leyendo")')
     esperar('''async () => { const b = await new Promise(r => { const q = indexedDB.open('elobook-cache'); q.onsuccess = () => r(q.result) }); return await new Promise(r => { const q = b.transaction('datos').objectStore('datos').get('ficha2:ol-OL1W'); q.onsuccess = () => r(Boolean(q.result?.valor?.t && q.result.vence === null)) }) }''')
     esperar("async () => (await (await caches.open('elobook-portadas-guardadas')).keys()).length === 2")
+    # Un libro que solo tiene Apple no desaparece: se abre, se guarda y queda en el respaldo
+    assert p.locator('.fila:has-text("La boya")').count() == 1
+    p.locator('.fila:has-text("La boya")').click(); p.wait_for_selector('text=aún no está en Open Library'); p.wait_for_selector('text=Una mujer encuentra una boya')
+    assert p.url.endswith('/libro/ap-77') and '2026' in p.locator('.datos').inner_text() and 'Ficción' in p.locator('.datos').inner_text(); foto('solo-apple')
+    p.get_by_role('button', name='Por leer', exact=True).click(); p.wait_for_selector('[aria-pressed=true]:text-is("Por leer")'); p.wait_for_timeout(300); p.reload(); assert totales(p) == [1, 1, 0, 0]
+    assert p.evaluate("JSON.parse(localStorage['elobook:biblioteca']).fichas['ap-77'].fuente") == 'Apple Books'
+    p.goto(URL + '#/libro/ap-77'); p.get_by_role('button', name='Quitar de mi biblioteca').click(); p.wait_for_timeout(200)
     # Un toque normal sigue abriendo la ficha: texto de la editorial, justificado y sin traducir
     estado['caidas'] = True; n = len([x for x in estado['pedidos'] if 'covers' not in x and 'mzstatic' not in x]); p.reload(); p.goto(URL + '#/libro/ol-OL1W'); p.wait_for_selector('text=Marina vuelve al pueblo')
     t = p.locator('.libro-cuerpo').inner_text(); assert 'joya' not in t and 'Brillante' not in t and 'Ver en Apple Books' in t and '311' in t and '(4.000 lectores, Apple Books)' in t, t

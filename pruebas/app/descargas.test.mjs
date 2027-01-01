@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { adelanto, elegirEdicion, mejorar, puntajeDe, sumarVotos } from '../../app/js/espanol.js';
+import { revisarFicha } from '../../app/js/biblioteca.js';
 import { enIdioma } from '../../app/js/openlibrary.js';
 
 test('La app completa queda disponible sin conexión', () => {
@@ -41,4 +42,11 @@ test('Estrellas: suma tiendas según sus votos, sin mezclar otros libros', () =>
   assert.deepEqual(puntajeDe(sumarVotos(r, libro)), { puntaje: 4.75, lectores: 40, votosDe: 'Apple Books' });
   assert.ok(mejorar(libro, r).portada.endsWith('/400x400bb.jpg'));
   assert.equal(mejorar(libro, [v(3, 5)]).puntaje, 2); // con pocos votos queda el de Open Library
+});
+test('La ficha guardada conserva su fuente y los libros de Apple', () => {
+  const f = (id) => revisarFicha({ id, titulo: 'X', autor: 'Y', tomos: 3 });
+  assert.equal(f('ol-OL1W').fuente, 'Open Library');
+  assert.equal(f('ap-123').fuente, 'Apple Books');
+  assert.equal(f('md-a').fuente, 'MangaDex');
+  assert.equal(f('ap-x'), null);
 });
