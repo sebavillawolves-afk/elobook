@@ -138,8 +138,9 @@ export function elegirEdicion(ediciones, titulo) {
     if (!t || !esLatino(t)) continue;
     const g = nombres.get(norm(t)) ?? nombres.set(norm(t), { n: 0, t }).get(norm(t));
     g.n++;
-    const mayusculas = (s) => s.replace(/[^\p{Lu}]/gu, '').length;
-    if (mayusculas(t) < mayusculas(g.t)) g.t = t;
+    // Entre "Habitos atomicos", "Hábitos Atómicos" y "Hábitos atómicos" queda la que lleva tildes y menos mayúsculas.
+    const nota = (x) => 100 * x.replace(/[^áéíóúüñ]/gi, '').length - x.replace(/[^\p{Lu}]/gu, '').length;
+    if (nota(t) > nota(g.t)) g.t = t;
   }
   const comun = [...nombres.values()].sort((a, b) => b.n - a.n || a.t.length - b.t.length)[0]?.t;
   const nombre = nombres.get(norm(titulo))?.t ?? comun ?? null;

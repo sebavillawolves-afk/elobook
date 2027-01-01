@@ -70,6 +70,7 @@ test('elige título, datos y contraportada de las ediciones en español', () => 
   ], 'The Name of the Wind');
   assert.deepEqual(r, { titulo: 'El nombre del viento', sinopsis: texto, paginas: 880, editorial: 'Plaza & Janés', portada: 'https://covers.openlibrary.org/b/id/7-M.jpg' });
   assert.equal(elegirEdicion([], 'X').titulo, null);
+  assert.equal(elegirEdicion(['Habitos atomicos', 'Hábitos Atómicos', 'Hábitos atómicos'].map((title) => ({ title, languages: spa })), 'Atomic Habits').titulo, 'Hábitos atómicos');
 });
 
 test('las sugerencias separan libros y autores, y dejan fuera películas', () => {
