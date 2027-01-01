@@ -1,0 +1,27 @@
+name: Probar buscador
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  probar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node pruebas/buscador/probar.mjs
+      - name: Guardar resultados en el repositorio
+        run: |
+          cat pruebas/buscador/resultados.md >> "$GITHUB_STEP_SUMMARY"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add pruebas/buscador
+          git diff --cached --quiet || git commit -m "Resultados de la prueba de buscador"
+          git pull --rebase -q
+          git push

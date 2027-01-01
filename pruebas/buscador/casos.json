@@ -1,0 +1,20 @@
+[
+ {"titulo":"Cien años de soledad","clave":"OL274505W","parcial":"cien años de so","error":"cein años de soleda","conAutor":["garcia marques","cien años soledat"]},
+ {"titulo":"La casa de los espíritus","clave":"OL1905255W","parcial":"la casa de los es","error":"la caza de los espiritus","conAutor":["isabel ayende","casa de los espiritu"]},
+ {"titulo":"Los detectives salvajes","clave":"OL712032W","parcial":"los detectives sa","error":"los detetives salbajes","conAutor":["roberto bolaño","detectibes salvages"]},
+ {"titulo":"Poeta chileno","clave":"OL21896301W","parcial":"poeta chi","error":"poeta chielno","conAutor":["alejandro sambra","poeta chilneo"]},
+ {"titulo":"La sombra del viento","clave":"OL278437W","parcial":"la sombra del vi","error":"la sonbra del biento","conAutor":["ruiz zafon","sonbra del viento"]},
+ {"titulo":"Nuestra parte de noche","clave":"OL20901051W","parcial":"nuestra parte de","error":"nuestra prate de noche","conAutor":["mariana enrriquez","nuestra parte de la noche"]},
+ {"titulo":"Crimen y castigo","clave":null,"parcial":"crimen y cas","error":"crimen y catsigo","conAutor":["dostoievsky","crimen i castigo"]},
+ {"titulo":"Orgullo y prejuicio","clave":"OL66554W","parcial":"orgullo y pre","error":"orguyo y prejucio","conAutor":["jane austin","orgullo y perjuicio"]},
+ {"titulo":"Dune","clave":"OL893414W","parcial":"dun","error":"duen","conAutor":["frank herber","dunne"]},
+ {"titulo":"El nombre del viento","clave":"OL8479867W","parcial":"el nombre del vi","error":"el nonbre del vineto","conAutor":["patrick rotfus","el nombre de viento"]},
+ {"titulo":"Harry Potter y la piedra filosofal","clave":"OL82563W","parcial":"harry potter y la pie","error":"hary poter y la piedra filosfal","conAutor":["j k rouling","harry poter piedra filosofal"]},
+ {"titulo":"Asesinato en el Orient Express","clave":"OL471576W","parcial":"asesinato en el or","error":"asesianto en el orient expres","conAutor":["agata cristie","asesinato en el oriente express"]},
+ {"titulo":"Tokio blues","clave":"OL2625457W","parcial":"tokio bl","error":"tokyo blus","conAutor":["haruki murakami","tokio bluse"]},
+ {"titulo":"Sapiens","clave":"OL17075811W","parcial":"sapie","error":"sapines","conAutor":["yuval harari","sapines"]},
+ {"titulo":"Hábitos atómicos","clave":"OL17930368W","parcial":"habitos ato","error":"abitos atomicos","conAutor":["james clear","habitos atomcos"]},
+ {"titulo":"El hombre en busca de sentido","clave":"OL1268413W","parcial":"el hombre en busca de","error":"el honbre en vusca de sentido","conAutor":["viktor frankel","hombre en busca del sentido"]},
+ {"titulo":"La asistenta","clave":"OL27729743W","parcial":"la asis","error":"la asitenta","conAutor":["freida mcfaden","la asistente"]},
+ {"titulo":"Alas de sangre","clave":"OL29226517W","parcial":"alas de sa","error":"alas de sagre","conAutor":["rebeca yarros","alas de sangra"]}
+]
