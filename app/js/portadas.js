@@ -72,6 +72,9 @@ function renglones(texto, largo) {
   return filas;
 }
 
+// La misma portada en grande, para la ficha.
+export const enGrande = (url) => url.replace('-M.jpg', '-L.jpg').replace('/400x400bb.jpg', '/1000x1000bb.jpg');
+
 // decorativa: cuando el texto de al lado ya nombra el título.
 export function portada(t, tomo = null, { decorativa = false, grande = false } = {}) {
   const nombre = decorativa ? '' : `Portada de ${t.titulo}${tomo ? `, tomo ${tomo}` : ''}`;
@@ -80,7 +83,7 @@ export function portada(t, tomo = null, { decorativa = false, grande = false } =
   const espera = `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 300"><text font-family="system-ui,sans-serif" font-size="22" font-weight="700" fill="#54625D">${filasEspera}</text></svg>`).replace(/'/g, '%27')}")`;
   const detras = grande ? `url("${t.portada}"),${espera}` : espera;
   // Si la imagen no carga, app.js la cambia por la dibujada.
-  if (t.portada) return `<img class="portada" src="${esc(grande ? t.portada.replace('-M.jpg', '-L.jpg') : t.portada)}" alt="${esc(nombre)}" data-id="${esc(t.id)}"${tomo === null ? '' : ` data-tomo="${tomo}"`} style="background-image:${esc(detras)}" draggable="false" ${grande ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async">`;
+  if (t.portada) return `<img class="portada" src="${esc(grande ? enGrande(t.portada) : t.portada)}" alt="${esc(nombre)}" data-id="${esc(t.id)}"${t.id ? '' : ` data-titulo="${esc(t.titulo)}" data-autor="${esc(t.autor)}"`}${tomo === null ? '' : ` data-tomo="${tomo}"`} style="background-image:${esc(detras)}" draggable="false" ${grande ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async">`;
   t = conDibujo(t);
   const h = Math.round(200 * t.alto);
   // En los tomos pares se invierten los colores, para distinguirlos en la repisa.

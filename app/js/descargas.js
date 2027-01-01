@@ -1,9 +1,11 @@
 // Portadas descargadas en el equipo. sw.js guarda las que se ven (las últimas 600) y este
 // módulo guarda aparte, sin límite, las de la biblioteca.
 
+import { enGrande } from './portadas.js';
+
 const GUARDADAS = 'elobook-portadas-guardadas';
 const hay = () => 'caches' in globalThis;
-const tamanos = (u) => [u, u.replace('-M.jpg', '-L.jpg')]; // lista y ficha
+const tamanos = (u) => [u, enGrande(u)]; // lista y ficha
 
 export async function prepararDescargas() {
   if (!('serviceWorker' in navigator)) return;

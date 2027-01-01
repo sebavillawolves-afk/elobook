@@ -121,7 +121,7 @@ export function listarSeccion(biblioteca, catalogo, estado, orden = 'fecha') {
   });
 }
 
-const PORTADA = /^(https:\/\/covers\.openlibrary\.org\/b\/id\/\d+-[SML]\.jpg|datos\/[\w./-]+)$/;
+const PORTADA = /^(https:\/\/covers\.openlibrary\.org\/b\/id\/\d+-[SML]\.jpg|https:\/\/is\d+-ssl\.mzstatic\.com\/image\/thumb\/[\w./%-]+\/400x400bb\.jpg|datos\/[\w./-]+)$/;
 const ENLACE = /^https:\/\/(books|itunes)\.apple\.com\/[^\s"<>]+$/;
 const ID_REAL = /^(ol-OL\d+W|md-[\w-]{1,60})$/; // Open Library o MangaDex
 // Datos básicos de un título real. Como pueden venir de un archivo ajeno, se copia
@@ -136,7 +136,7 @@ export function revisarFicha(f) {
     autorId: /^OL\d+A$/.test(f.autorId) ? f.autorId : null,
     portada: typeof f.portada === 'string' && PORTADA.test(f.portada) && !f.portada.includes('..') ? f.portada : null,
     color: /^#[\dA-F]{6}$/i.test(f.color) ? f.color : null,
-    puntaje: numero(f.puntaje, 0, 5), lectores: numero(f.lectores, 0, 1e9) ?? 0,
+    puntaje: numero(f.puntaje, 0, 5), lectores: numero(f.lectores, 0, 1e9) ?? 0, votosDe: f.votosDe === 'Apple Books' ? f.votosDe : null,
     paginas: numero(f.paginas, 1, 99999), anio: numero(f.anio, -3000, 3000), editorial: texto(f.editorial),
     generos: Array.isArray(f.generos) ? f.generos.filter((g) => texto(g)).slice(0, 6).map((g) => g.slice(0, 40)) : [],
     sinopsis: texto(f.sinopsis, 6000), traducida: f.traducida === true, huella: texto(f.huella, 20),

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { adelanto, elegirContraportada } from '../../app/js/espanol.js';
+import { adelanto, elegirEdicion, mejorar, puntajeDe, sumarVotos } from '../../app/js/espanol.js';
 import { enIdioma } from '../../app/js/openlibrary.js';
 
 test('La app completa queda disponible sin conexión', () => {
@@ -13,7 +13,7 @@ test('La app completa queda disponible sin conexión', () => {
 const relato = 'Marina vuelve al pueblo para cuidar el faro que dejó su padre, y descubre que alguien escribe por las noches en el libro de guardia que ella guarda con llave.';
 const x = (trackName, artistName = 'Ana Prado', description = relato) => ({ trackName, artistName, description, trackViewUrl: 'https://books.apple.com/cl/book/id1' });
 test('Contraportada: solo el mismo libro, del mismo autor y en español', () => {
-  const elegir = (...r) => elegirContraportada(r, 'El faro dormido', 'Ana Prado')?.texto ?? null;
+  const elegir = (...r) => elegirEdicion(r, { titulo: 'El faro dormido', autor: 'Ana Prado' })?.texto ?? null;
   assert.equal(elegir(x('El faro dormido (Saga 1)')), relato);
   assert.equal(elegir(x('El faro dormido. Edición aniversario')), relato);
   assert.equal(elegir(x('El faro dormido 2')), null);
@@ -29,7 +29,16 @@ test('Idiomas: solo español e inglés', () => {
   assert.ok(!enIdioma({ title: '海辺のカフカ' }));
 });
 test('Adelanto: sin repetidos, guías ni otros idiomas, y respeta el autor', () => {
-  const l = [x('El faro dormido'), x('El faro dormido (Saga 1)'), x('Guía de El faro dormido'), x('El faro roto', 'Luis Soto')];
-  assert.deepEqual(adelanto(l, 'faro dormido'), [{ titulo: 'El faro dormido', autor: 'Ana Prado' }]);
-  assert.deepEqual(adelanto(l, 'prado', true), [{ titulo: 'El faro dormido', autor: 'Ana Prado' }]);
+  const l = [x('El faro dormido'), x('El faro dormido (Saga 1)'), x('Guía de El faro dormido'), x('El faro roto', 'Luis Soto')].map((r) => ({ ...r, idioma: 'es' }));
+  const corto = (r) => r.map(({ titulo, autor }) => ({ titulo, autor }));
+  assert.deepEqual(corto(adelanto(l, 'faro dormido')), [{ titulo: 'El faro dormido', autor: 'Ana Prado' }]);
+  assert.deepEqual(corto(adelanto(l, 'prado', true)), [{ titulo: 'El faro dormido', autor: 'Ana Prado' }]);
+});
+test('Estrellas: suma tiendas según sus votos, sin mezclar otros libros', () => {
+  const v = (n, prom, titulo = 'El faro dormido') => ({ ...x(titulo), userRatingCount: n, averageUserRating: prom, idioma: 'es', artworkUrl100: 'https://is1-ssl.mzstatic.com/image/thumb/a/b.jpg/100x100bb.jpg' });
+  const libro = { tipo: 'libro', titulo: 'El faro dormido', autor: 'Ana Prado', portada: null, puntaje: 2, lectores: 1 };
+  const r = [v(30, 5), v(10, 4), v(900, 1, 'El faro dormido 2'), v(900, 1, 'Guía de El faro dormido')];
+  assert.deepEqual(puntajeDe(sumarVotos(r, libro)), { puntaje: 4.75, lectores: 40, votosDe: 'Apple Books' });
+  assert.ok(mejorar(libro, r).portada.endsWith('/400x400bb.jpg'));
+  assert.equal(mejorar(libro, [v(3, 5)]).puntaje, 2); // con pocos votos queda el de Open Library
 });
