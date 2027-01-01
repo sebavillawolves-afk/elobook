@@ -5,7 +5,7 @@ Registro personal de libros y mangas. HTML, CSS y JavaScript, sin framework ni c
 | Archivo | Qué hace |
 |---|---|
 | `app/js/biblioteca.js` | Reglas: estados, fechas, totales, rangos y respaldo |
-| `app/js/almacen.js` | Único lugar donde se guarda la biblioteca. Hoy usa el navegador; después, Firebase |
+| `app/js/almacen.js` | Único lugar donde se guarda la biblioteca. Usa el navegador del equipo |
 | `app/js/catalogo.js` | 30 títulos ficticios de ejemplo |
 | `app/js/portadas.js` | Portadas dibujadas y color de fondo de las fichas |
 | `app/js/app.js` | Pantallas y navegación |

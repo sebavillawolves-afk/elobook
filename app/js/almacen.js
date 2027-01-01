@@ -1,5 +1,5 @@
-// Único lugar donde se guarda la biblioteca. En el chat 5 se reemplaza por Firebase:
-// basta con que otro módulo exporte crearAlmacen() con estas mismas cuatro funciones.
+// Único lugar donde se guarda la biblioteca: el navegador de este equipo.
+// Las pantallas solo usan estas cuatro funciones, por si algún día cambia dónde se guarda.
 //
 //   leer()                 -> Promise<{ biblioteca, omitidas }>
 //   aplicar(cambios)       -> Promise<{ biblioteca, inverso }>   cambios: { clave: lectura | null }
