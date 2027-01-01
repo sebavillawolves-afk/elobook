@@ -75,7 +75,7 @@ export async function libroDeArticulo(a) {
   }
   const { buenos } = await buscarLibros(a.titulo);
   const autor = a.nota.match(/ (?:de|del|por) (?:la |el )?(?:escritora? |autora? )?(?:\p{Ll}+ )?(\p{Lu}.*)$/u)?.[1];
-  const igual = (l) => parecido(l.titulo, a.titulo) >= 0.85 || (a.titulo.length > 5 && norm(a.titulo).startsWith(`${norm(l.titulo)} `));
+  const igual = (l) => parecido(l.titulo, a.titulo) >= 0.85 || claveTitulo(l.titulo) === claveTitulo(a.titulo) || (a.titulo.length > 5 && norm(a.titulo).startsWith(`${norm(l.titulo)} `));
   return buenos.find((l) => igual(l) && (!autor || cobertura(l.autor, autor) >= 0.6)) ?? null;
 }
 export async function claveDeAutor({ titulo, wikidata }) {

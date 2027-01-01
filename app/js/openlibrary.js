@@ -83,7 +83,8 @@ export function sinDuplicados(libros) {
 const todo = (l) => [l.titulo, l.original, ...l._autores, ...l._otros].join(' ');
 export const calce = (l, escrito) => cobertura(escrito, todo(l));
 export function ordenar(libros, escrito) {
-  const nota = (l) => 2 * calce(l, escrito) + Math.max(parecido(l.titulo, escrito), l.original ? parecido(l.original, escrito) : 0) + 0.35 * popular(l) + (l.portada ? 0.15 : 0);
+  const igual = (t) => (!t ? 0 : claveTitulo(t) === claveTitulo(escrito) ? Math.max(0.97, parecido(t, escrito)) : parecido(t, escrito));
+  const nota = (l) => 2 * calce(l, escrito) + Math.max(igual(l.titulo), igual(l.original)) + 0.35 * popular(l) + (l.portada ? 0.15 : 0);
   return libros.map((l) => [nota(l), l]).sort((a, b) => b[0] - a[0]).map(([, l]) => l);
 }
 

@@ -58,6 +58,9 @@ test('une fichas repetidas, conserva la más editada y rescata la portada', () =
   assert.deepEqual(r.map((l) => l.id).sort(), ['ol-OL1W', 'ol-OL3W', 'ol-OL4W']);
   assert.ok(r.find((l) => l.id === 'ol-OL1W').portada);
   assert.equal(ordenar(r, 'dune')[0].id, 'ol-OL1W');
+  const d = (x) => libro({ autor: 'Fiódor Dostoyevski', _autores: ['F'], _claves: ['OL22242A'], ...x });
+  const c = sinDuplicados([libro({ id: 'ol-OL5W', titulo: 'Crimen y castigo', autor: 'José Cabrera', _autores: ['José Cabrera'], _claves: ['OL8A'], lectores: 0 }), d({ id: 'ol-OL6W', titulo: 'Crimen y Castigo', lectores: 2 }), d({ id: 'ol-OL7W', titulo: 'El crimen y el castigo', lectores: 171, ediciones: 900 })]);
+  assert.deepEqual(ordenar(c, 'crimen y castigo').map((l) => l.id), ['ol-OL7W', 'ol-OL5W']);
 });
 
 test('elige título, datos y contraportada de las ediciones en español', () => {
