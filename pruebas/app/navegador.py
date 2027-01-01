@@ -19,7 +19,9 @@ else:
 
 def totales(p):
     p.goto(URL + '#/biblioteca')
-    return [int(x) for x in p.locator('.secciones b').all_inner_texts()]
+    p.wait_for_selector('.secciones b')  # sin esto podía leer antes de que se dibujara
+    r = [int(x) for x in p.locator('.secciones b').all_inner_texts()]
+    return r
 
 def probar(nav, nombre, opciones):
     ctx = nav.new_context(locale='es-CL', timezone_id='America/Santiago', accept_downloads=True, **opciones)
