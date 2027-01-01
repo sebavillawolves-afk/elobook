@@ -30,13 +30,22 @@ async function pedir(url, { pausa = 1100, headers = {}, intentos = 3, bin = fals
   return { ...r, json: cuerpo };
 }
 
-const ES = new Set('el la los las de del que y en un una su sus con por para se es al lo como más pero cuando entre'.split(' '));
-const EN = new Set('the of and to in a is his her with for that on as by from an it he she their but when this'.split(' '));
+// Detección simple por palabras frecuentes; las exclusivas de cada idioma evitan confundir español con portugués, catalán, etc.
+const PAL = {
+  es: 'el la los las de del que y en un una su sus con por para se es al lo como más pero cuando entre',
+  en: 'the of and to in a is his her with for that on as by from an it he she their but when this',
+  pt: 'o os a as de do da dos das que e em um uma seu sua com por para se é ao no na não mais mas',
+  ca: 'el la els les de del que i en un una seu seva amb per a es és al ho com més però quan',
+  fr: 'le la les de du des que et en un une son sa avec par pour se est au il elle dans plus mais',
+  it: 'il la lo gli le di del della che e in un una suo sua con per si è al come più ma quando',
+  de: 'der die das und in ein eine von zu mit ist den dem des sich auf für als auch er sie nicht'
+};
+const SETS = Object.entries(PAL).map(([k, v]) => [k, new Set(v.split(' '))]);
 function idioma(t) {
-  if (!t) return null;
-  const p = t.toLowerCase().match(/\p{L}+/gu) || [];
-  const es = p.filter(x => ES.has(x)).length / p.length, en = p.filter(x => EN.has(x)).length / p.length;
-  return es > en && es > 0.12 ? 'es' : en > es && en > 0.12 ? 'en' : 'otro';
+  const p = (t || '').toLowerCase().match(/\p{L}+/gu) || [];
+  if (!p.length) return null;
+  const [k, v] = SETS.map(([k, c]) => [k, p.filter(x => c.has(x)).length / p.length]).sort((a, b) => b[1] - a[1])[0];
+  return v > 0.15 ? k : 'otro';
 }
 const texto = d => typeof d === 'string' ? d : d?.value || '';
 const sinHtml = t => (t || '').replace(/<[^>]+>/g, ' ').trim();
@@ -50,15 +59,16 @@ async function imagenValida(url, pausa) {
 
 async function openLibrary(l) {
   const campos = 'key,title,author_name,cover_i,ratings_average,ratings_count,edition_count,language';
-  let doc, via;
-  for (const [v, t] of [['es', l.es], ['orig', l.orig]]) {
-    if (v === 'orig' && l.orig === l.es) break;
+  // Se busca por título en español y por título original, y se elige la ficha con más ediciones (las demás suelen ser duplicados).
+  const buscar = async t => {
     const q = new URLSearchParams({ title: t, author: l.autor[0], fields: campos, limit: '20' });
     const r = await pedir(`https://openlibrary.org/search.json?${q}`);
-    const docs = (r.json?.docs || []).filter(d => autorOk(d.author_name, l)).sort((a, b) => b.edition_count - a.edition_count);
-    doc = docs.find(d => tituloOk(d.title, l)) || (v === 'es' ? docs[0] : null);
-    if (doc) { via = v; break; }
-  }
+    return (r.json?.docs || []).filter(d => autorOk(d.author_name, l));
+  };
+  const conEs = await buscar(l.es);
+  const conOrig = l.orig === l.es ? conEs : (await buscar(l.orig)).filter(d => tituloOk(d.title, l));
+  const mayor = a => [...a].sort((x, y) => y.edition_count - x.edition_count)[0];
+  const doc = mayor([...conEs.filter(d => tituloOk(d.title, l)), ...conOrig]) || mayor(conEs);
   if (!doc) return { encontrado: false };
   const obra = (await pedir(`https://openlibrary.org${doc.key}.json`)).json || {};
   const eds = [];
@@ -73,11 +83,11 @@ async function openLibrary(l) {
   const sinopsisEs = textos.find(t => idioma(t) === 'es');
   const cubEs = espCub?.covers.find(c => c > 0);
   return {
-    encontrado: true, via, clave: doc.key, titulo: doc.title, autor: doc.author_name?.[0],
+    encontrado: true, hallableEnEspanol: conEs.some(d => d.key === doc.key), primeroEnEspanol: conEs[0]?.key === doc.key, duplicados: conEs.filter(d => d.key !== doc.key && tituloOk(d.title, l)).length, clave: doc.key, titulo: doc.title, autor: doc.author_name?.[0],
     ediciones: eds.length, edicionesEs: esp.length,
     portada: !!doc.cover_i && await imagenValida(`https://covers.openlibrary.org/b/id/${doc.cover_i}-M.jpg?default=false`, 500),
     portadaEs: !!cubEs && await imagenValida(`https://covers.openlibrary.org/b/id/${cubEs}-M.jpg?default=false`, 500),
-    sinopsis: textos.length > 0, sinopsisEs: !!sinopsisEs, largoEs: sinopsisEs?.length || 0,
+    sinopsis: textos.length > 0, sinopsisEs: !!sinopsisEs, largoEs: sinopsisEs?.length || 0, origenSinopsis: !sinopsisEs ? null : sinopsisEs === texto(obra.description) ? 'obra' : 'edición', idiomaObra: idioma(texto(obra.description)),
     puntaje: doc.ratings_average ? +doc.ratings_average.toFixed(2) : null, votos: doc.ratings_count || 0
   };
 }
@@ -177,7 +187,7 @@ const celdaG = (x, k) => x.rechazado ? 'Rechazada' : !x.encontrado ? 'No encontr
 let out = `# Resultados de la prueba de fuentes\n\nEjecución: ${R.fecha}. Sin claves.\n\n| Medición | Open Library (${ol.length}) | Google Books (${gb.length}) | MangaDex (${md.length}) |\n|---|---|---|---|\n`;
 for (const [t, k] of [['Encontrados', 'encontrado'], ['Portada', 'portada'], ['Portada de edición en español', 'portadaEs'], ['Sinopsis en cualquier idioma', 'sinopsis'], ['Sinopsis en español', 'sinopsisEs'], ['Puntaje', 'puntaje']])
   out += `| ${t} | ${col(ol, k)} | ${k === 'portadaEs' ? '—' : col(gb, k)} | ${k === 'portadaEs' ? '—' : col(md, k)} |\n`;
-out += `\nGoogle Books: ${gbIntentos} títulos consultados, ${gbRechazos} rechazados.\n\n## Libros\n\n| Título | OL: hallado como | Portada | Portada esp. | Sinopsis esp. | Puntaje (votos) | GB: portada | GB: sinopsis esp. | GB: puntaje |\n|---|---|---|---|---|---|---|---|---|\n`;
+out += `\nOpen Library: ${col(ol, 'hallableEnEspanol')} aparecen al buscar solo el título en español y ${col(ol, 'primeroEnEspanol')} salen en primer lugar.\n\nGoogle Books: ${gbIntentos} títulos consultados, ${gbRechazos} rechazados.\n\n## Libros\n\n| Título | OL: hallado como | Portada | Portada esp. | Sinopsis esp. | Puntaje (votos) | GB: portada | GB: sinopsis esp. | GB: puntaje |\n|---|---|---|---|---|---|---|---|---|\n`;
 for (const x of R.libros) { const o = x.openLibrary, g = x.googleBooks; out += `| ${x.titulo} | ${o.titulo || 'No encontrado'} | ${si(o.portada)} | ${si(o.portadaEs)} | ${si(o.sinopsisEs)} | ${o.puntaje ?? '—'} (${o.votos || 0}) | ${celdaG(g, 'portada')} | ${celdaG(g, 'sinopsisEs')} | ${celdaG(g, 'puntaje')} |\n`; }
 out += `\n## Mangas\n\n| Serie | Portada | Sinopsis esp. | Puntaje | Tomos con portada | Con portada en español | Faltan |\n|---|---|---|---|---|---|---|\n`;
 for (const x of R.mangas) { const d = x.mangaDex; out += d.encontrado ? `| ${x.titulo} | ${si(d.portada)} | ${si(d.sinopsisEs)} | ${d.puntaje ?? '—'} | ${d.tomosConPortada} de ${d.tomosReferencia} | ${d.tomosConPortadaEs} | ${d.faltan.join(', ') || '—'} |\n` : `| ${x.titulo} | ${d.rechazado ? 'Rechazada ' + d.estado : 'No encontrado'} | | | | | |\n`; }

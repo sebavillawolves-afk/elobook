@@ -6,7 +6,7 @@
     {"es":"Poeta chileno","orig":"Poeta chileno","autor":["Zambra"],"genero":"Literaria reciente"},
     {"es":"La sombra del viento","orig":"La sombra del viento","autor":["Zafón","Zafon"],"genero":"Misterio"},
     {"es":"Nuestra parte de noche","orig":"Nuestra parte de noche","autor":["Enríquez","Enriquez"],"genero":"Terror"},
-    {"es":"Crimen y castigo","orig":"Crime and Punishment","autor":["Dost","Достоевский"],"genero":"Clásico ruso"},
+    {"es":"Crimen y castigo","orig":"Crime and Punishment","autor":["Dostoyevsky","Dosto","Достоевский"],"genero":"Clásico ruso"},
     {"es":"Orgullo y prejuicio","orig":"Pride and Prejudice","autor":["Austen"],"genero":"Romance clásico"},
     {"es":"1984","orig":"Nineteen Eighty-Four","autor":["Orwell"],"genero":"Distopía"},
     {"es":"Dune","orig":"Dune","autor":["Herbert"],"genero":"Ciencia ficción"},
