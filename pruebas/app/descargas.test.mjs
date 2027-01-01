@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { elegirContraportada } from '../../app/js/espanol.js';
+import { adelanto, elegirContraportada } from '../../app/js/espanol.js';
 import { enIdioma } from '../../app/js/openlibrary.js';
 
 test('La app completa queda disponible sin conexión', () => {
@@ -27,4 +27,9 @@ test('Idiomas: solo español e inglés', () => {
   assert.ok(!enIdioma({ title: 'X', language: ['cat'] }));
   assert.ok(enIdioma({ title: 'El faro dormido' }));
   assert.ok(!enIdioma({ title: '海辺のカフカ' }));
+});
+test('Adelanto: sin repetidos, guías ni otros idiomas, y respeta el autor', () => {
+  const l = [x('El faro dormido'), x('El faro dormido (Saga 1)'), x('Guía de El faro dormido'), x('El faro roto', 'Luis Soto')];
+  assert.deepEqual(adelanto(l, 'faro dormido'), [{ titulo: 'El faro dormido', autor: 'Ana Prado' }]);
+  assert.deepEqual(adelanto(l, 'prado', true), [{ titulo: 'El faro dormido', autor: 'Ana Prado' }]);
 });

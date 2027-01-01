@@ -4,7 +4,7 @@ import { TITULOS, CATALOGO, MUESTRA } from './catalogo.js';
 import { portada, fondoDe, colorDePortada, esc } from './portadas.js';
 import { buscar, buscarPropios, claveDeAutor, encontrarAutor, libroDeArticulo, quizas, sugerencias, tambien } from './buscador.js';
 import { detalleDe, enlaceOL, obrasDeAutor } from './openlibrary.js';
-import { contraportada } from './espanol.js';
+import { adelantar, contraportada } from './espanol.js';
 import { conservar, descargarPortadas, prepararDescargas } from './descargas.js';
 import { empiezaCon, huella, norm, recortar } from './texto.js';
 import { traducir } from './traductor.js';
@@ -343,7 +343,8 @@ async function cargarFicha(id) {
 // Una sugerencia de Wikipedia se convierte en la ficha del libro; si no existe, en una búsqueda.
 async function abrirObra(wikidata, titulo) {
   const aqui = location.hash;
-  const a = { titulo, nota: '', wikidata: /^Q\d+$/.test(wikidata) ? wikidata : null };
+  // "de:Autor" viene de un resultado de Apple Books que aún no tenía su ficha.
+  const a = { titulo, nota: wikidata.startsWith('de:') ? `Libro de ${wikidata.slice(3)}` : '', wikidata: /^Q\d+$/.test(wikidata) ? wikidata : null };
   const l = await libroDeArticulo(a).catch(() => null);
   if (location.hash !== aqui) return;
   if (l) ver([l]);
@@ -391,7 +392,8 @@ function resaltar(titulo, escrito) {
 }
 const mayuscula = (s) => s && s[0].toUpperCase() + s.slice(1);
 // Un resultado es { t } si es un título conocido, o { a } si es una sugerencia de Wikipedia.
-function pieza({ t, a, cargando }, grande) {
+function pieza({ t, a, p, cargando }, grande) {
+  if (p) return `<a class="${grande ? 'grande' : 'fila'}" href="#/obra/${encodeURIComponent(`de:${p.autor}`)}/${encodeURIComponent(p.titulo)}">${portada({ ...p, id: '', portada: null }, null, { decorativa: true })}<span><b>${esc(p.titulo)}</b><em>${esc(p.autor)}</em></span></a>`;
   const marcar = busqueda.fase === 'sugiriendo' ? (s) => resaltar(s, busqueda.texto) : esc;
   if (a) {
     const href = a.tipo === 'autor' ? esc(buscarAutorEn(a.titulo, a.clave ?? a.wikidata)) : `#/obra/${a.wikidata ?? '-'}/${encodeURIComponent(a.titulo)}`;
@@ -411,7 +413,7 @@ function pintarBusqueda() {
   const [primero, ...resto] = b.items;
   const caja = $('.buscar-arriba');
   delete caja.dataset.fondo;
-  if (primero?.t) { caja.dataset.fondo = primero.t.id; caja.style.background = fondoDe(primero.t); if (esReal(primero.t)) colorear(primero.t); } else caja.style.background = '';
+  if (primero?.t) { caja.dataset.fondo = primero.t.id; caja.style.background = fondoDe(primero.t); if (esReal(primero.t)) colorear(primero.t); } else caja.style.background = primero?.p ? fondoDe({ ...primero.p, portada: null }) : '';
   const filas = resto.map((x) => pieza(x, false)).join('');
   const reintentar = '<button class="boton" type="button" data-accion="reintentar">Reintentar</button>';
   const sinRed = `<p class="nota">Open Library no responde ahora${b.items.length ? '; esto es lo que ya conocemos' : ''}. Prueba de nuevo en unos minutos.</p>${reintentar}`;
@@ -424,8 +426,8 @@ function pintarBusqueda() {
     arriba.innerHTML = primero ? pieza(primero, true) : '';
     lista.innerHTML = `${filas}<a class="boton principal" href="#/buscar/${encodeURIComponent(b.texto.trim())}${porAutor ? '/autor' : ''}">Buscar «${esc(b.texto.trim())}» ${porAutor ? 'como autor' : 'en todo el catálogo'}</a>`;
   } else if (b.fase === 'buscando' || b.fase === 'corrigiendo') {
-    arriba.innerHTML = `<p>${b.fase === 'buscando' ? `Buscando «${esc(b.texto)}»…` : `No hay resultados para «${esc(b.texto)}». Buscando títulos parecidos…`}</p>${primero ? `<div style="height:18px"></div>${pieza(primero, true)}` : ''}`;
-    lista.innerHTML = filas;
+    arriba.innerHTML = `<p role="status">${b.fase === 'buscando' ? (b.adelanto ? 'Completando portadas y puntajes…' : `Buscando «${esc(b.texto)}»…`) : `No hay resultados para «${esc(b.texto)}». Buscando títulos parecidos…`}</p>${primero ? `<div style="height:18px"></div>${pieza(primero, true)}` : ''}`;
+    lista.innerHTML = filas + (b.adelanto && b.fase === 'buscando' ? '<p class="nota">Títulos de Apple Books.</p>' : '');
   } else if (b.modo === 'autor') {
     arriba.innerHTML = primero ? `<div class="con-volver">${history.state?.interna ? volver : ''}<h1>Libros de ${esc(b.autor)}</h1></div>${pieza(primero, true)}` : `<p>${b.falla ? 'No se pudo buscar' : 'No encontramos libros de'} «${esc(b.texto)}».</p>`;
     const otros = (b.otros ?? []).map((a) => pieza({ a: { tipo: 'autor', titulo: a.nombre, nota: a.obra ? `Autor de ${a.obra}` : 'Autor', clave: a.clave } }, false)).join('');
@@ -471,11 +473,21 @@ function escribir(texto) {
   }, 300);
 }
 
+// Apple Books responde en menos de un segundo: sus títulos se muestran mientras llega Open Library.
+async function mostrarAdelanto(b, texto, soloAutor) {
+  const lista = await adelantar(texto, soloAutor).catch(() => []);
+  if (busqueda !== b || b.fase !== 'buscando' || !lista.length) return;
+  const ya = new Set(b.items.map((x) => norm(x.t.titulo)));
+  b.items = [...b.items, ...lista.filter((p) => !ya.has(norm(p.titulo))).map((p) => ({ p }))];
+  b.adelanto = true;
+  pintarBusqueda();
+}
 // ref: número del autor en Open Library (OL…A) o en Wikidata (Q…), si ya se eligió uno.
 async function buscarPorAutor(texto, ref) {
   clearTimeout(espera);
   const b = busqueda = { ...SIN_BUSQUEDA, modo: 'autor', texto, consulta: texto, ref, fase: 'buscando' };
   pintarBusqueda();
+  mostrarAdelanto(b, texto, true);
   try {
     let a = null;
     if (ref) {
@@ -495,7 +507,7 @@ async function buscarPorAutor(texto, ref) {
       mostrar([...primeras, ...(await obrasDeAutor(a.clave, 100).catch(() => [])).filter((l) => !ya.has(l.id) && !primeras.some((x) => norm(x.titulo) === norm(l.titulo)))]);
     }
     return;
-  } catch (e) { console.warn(e); b.falla = true; }
+  } catch (e) { console.warn(e); b.falla = true; b.autor = texto; }
   b.fase = 'listo';
   if (busqueda === b) pintarBusqueda();
 }
@@ -505,11 +517,14 @@ async function buscarAhora(texto) {
   const mios = buscarPropios(propios(), texto, { completo: true }).map((t) => ({ t }));
   const b = busqueda = { ...SIN_BUSQUEDA, texto, consulta: texto, fase: 'buscando', items: mios };
   pintarBusqueda();
+  mostrarAdelanto(b, texto, false);
   const pintar = () => { if (busqueda === b) pintarBusqueda(); };
   const r = await buscar(texto);
   const ya = new Set(mios.map((x) => x.t.id));
   const nuevos = (libros) => { ver(libros); return libros.filter((l) => !ya.has(l.id)).map((l) => ({ t: catalogo.get(l.id) })); };
-  b.items = [...mios, ...nuevos(r.libros)];
+  const deApple = r.falla ? b.items.filter((x) => x.p) : []; // si Open Library no responde, quedan estos
+  const hallados = nuevos(r.libros);
+  b.items = [...mios, ...hallados, ...deApple.filter((x) => !hallados.some((h) => norm(h.t.titulo) === norm(x.p.titulo)))];
   b.falla = r.falla;
   if (b.items.length || b.falla) {
     b.fase = 'listo';

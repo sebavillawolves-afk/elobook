@@ -10,19 +10,11 @@ with sync_playwright() as pw:
     ctx = nav.new_context(locale='es-CL', **c); p = ctx.new_page(); p.set_default_timeout(60000)
     err = []; p.on('pageerror', lambda e: err.append(str(e)))
     p.goto(URL); p.wait_for_timeout(1500)
-    for a in ['garcia marques', 'julio verne', 'agatha christie']:
-        t = time.time(); p.goto(URL + '#/buscar/' + a + '/autor'); p.wait_for_function("t => !/Buscando/.test(document.querySelector('#destacado').innerText) && document.querySelector('#lista').innerText.length > 20", arg=a); p.wait_for_timeout(200)
-        print('AUTOR', a, round(time.time() - t, 1), 's |', p.locator('#destacado').inner_text().replace('\n', ' / ')[:90], '|', [x.split('\n')[0] for x in p.locator('.fila').all_inner_texts()][:45])
-        if a == 'murakami': p.wait_for_timeout(1500); p.screenshot(path=str(F / 'autor.png'))
-    for b in ['la sombra del viento', 'el principito', 'persepolis', 'los miserables']:
-        p.goto(URL + '#/buscar/' + b); p.wait_for_function("() => !/Buscando|parecidos/.test(document.querySelector('#destacado')?.innerText ?? 'Buscando')")
-        if not p.locator('.grande img').count(): print('SIN- portada o fallo', b, p.locator('.buscar').inner_text()[:300])
-        if not p.locator('.grande').count(): print('FICHA', b, 'sin resultados'); continue
-        p.wait_for_timeout(1500); t = time.time(); p.locator('.grande').click(); p.wait_for_selector('.libro-cuerpo'); p.wait_for_selector('.libro-cuerpo .sinopsis, .libro-cuerpo:has-text("no tiene una sinopsis")'); t1 = time.time() - t
-        p.wait_for_selector('[data-foco=actualizar], [data-foco=reintentar]'); t2 = time.time() - t
-        x = p.locator('.libro-cuerpo').inner_text()
-        print('FICHA', b, '->', p.locator('h1').inner_text(), '| texto', round(t1, 1), 's, completa', round(t2, 1), 's |', 'APPLE' if 'Apple Books' in x else 'TRADUCIDO' if 'Traducido' in x else 'OPEN LIBRARY', '|', p.locator('.sinopsis').first.inner_text().replace('\n', ' ¶ ')[:260] if p.locator('.sinopsis').count() else '')
-    p.screenshot(path=str(F / 'ficha.png'))
+    for b in ['cien años de soledad', 'la asistenta', 'dune', 'harry potter', 'sombra del viento', 'sapiens', 'isabel allende', 'habitos atomicos', 'murakami/autor', 'stephen king/autor', 'alejandro zambra/autor', 'julio verne/autor']:
+        t = time.time(); p.goto(URL + '#/buscar/' + b); p.wait_for_function("() => document.querySelector('.grande') || /No hay|No enc/.test(document.querySelector('#destacado')?.innerText)"); t1 = time.time() - t
+        x = [y.split('\n')[0] for y in p.locator('.grande, .fila').all_inner_texts()][:12]
+        p.wait_for_function("() => !/Buscando|Completando|parecidos/.test(document.querySelector('#destacado').innerText)"); t2 = time.time() - t; p.wait_for_timeout(300)
+        print('FICHA', b, '| primero', round(t1, 1), 's, completo', round(t2, 1), 's |', x, '=>', [y.split('\n')[0] for y in p.locator('.grande b, .fila b').all_inner_texts()][:6])
     p.goto(URL + '#/buscar/isabel allende/autor'); p.wait_for_selector('.grande img'); p.wait_for_timeout(6000)
     n = p.evaluate("(async () => (await (await caches.open('elobook-portadas-vistas')).keys()).length)()"); print('PORTADAS vistas guardadas', n)
     p.get_by_role('button', name='Inicio') ; p.locator('.grande').click(); p.wait_for_selector('.estados'); p.get_by_role('button', name='Leyendo', exact=True).click(); p.wait_for_selector('[data-foco=actualizar]'); p.wait_for_timeout(8000)
