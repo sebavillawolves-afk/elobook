@@ -15,6 +15,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
+      - run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc
       - run: pip install -q torch --index-url https://download.pytorch.org/whl/cpu
       - run: pip install -q "transformers<5" sentencepiece sacremoses argostranslate requests
       - run: python pruebas/traduccion/probar.py

@@ -52,13 +52,14 @@ def argos():
     return lambda x: t.translate(x, 'en', 'es')
 
 R = {}
-for nombre, crear in [('MyMemory', mymemory), ('Opus-MT', lambda: opus('Helsinki-NLP/opus-mt-en-es')), ('Opus-MT grande', lambda: opus('Helsinki-NLP/opus-mt-tc-big-en-es')),
+for nombre, crear in [('MyMemory', mymemory), ('Opus-MT grande', lambda: opus('Helsinki-NLP/opus-mt-tc-big-en-es')),
                       ('M2M100 1.2B (modelo de Cloudflare)', m2m), ('NLLB 600M', nllb), ('Argos', argos)]:
     try:
         t0 = time.time(); f = crear(); carga = time.time() - t0
         t0 = time.time(); R[nombre] = {'textos': [f(t) for t in T], 'segundosPorTexto': round((time.time() - t0) / len(T), 1), 'carga': round(carga)}
     except Exception as e:
         traceback.print_exc(); R[nombre] = {'error': str(e)[:300]}
+    import gc, shutil; f = None; gc.collect(); shutil.rmtree(pathlib.Path.home() / '.cache/huggingface', ignore_errors=True)
     print(nombre, json.dumps(R[nombre], ensure_ascii=False), flush=True)
 md = '# Prueba de traducción\n\nTextos de ejemplo propios, del inglés al español.\n\n'
 for i, t in enumerate(T):

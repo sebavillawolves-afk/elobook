@@ -36,48 +36,52 @@ function parecido(a, b) {
 const OL = 'https://openlibrary.org';
 const campos = 'key,title,author_name,edition_count,cover_i,editions,editions.title,editions.language';
 const titulos = d => [d.title, ...(d.editions?.docs || []).map(e => e.title)];
-const acierta = (c, d) => (c.clave && d.key?.endsWith('/' + c.clave)) || titulos(d).some(t => norm(t) === norm(c.titulo));
+const acierta = (c, d) => (!d.key && /^\S+:/.test(d.title) && norm(d.title).startsWith(norm(c.titulo) + ' ')) || (c.clave && d.key?.endsWith('/' + c.clave)) || titulos(d).some(t => norm(t) === norm(c.titulo));
 const pos = (c, l) => { const i = l.findIndex(d => acierta(c, d)); return i < 0 ? null : i + 1; };
 async function ol(params, grupo) {
   return (await pedir(`${OL}/search.json?${new URLSearchParams({ fields: campos, lang: 'es', limit: '20', ...params })}`, grupo))?.docs || [];
 }
-const pal = q => norm(q).split(' ');
-const comodin = q => { const p = pal(q); return 'title:(' + p.map((x, i) => i === p.length - 1 ? x + '*' : x).join(' AND ') + ')'; };
-const difusa = q => 'title:(' + pal(q).map(x => x.length > 6 ? x + '~2' : x.length > 3 ? x + '~1' : null).filter(Boolean).join(' AND ') + ')';
 const ordenar = (l, q) => l.map(d => ({ d, s: Math.max(...titulos(d).map(t => parecido(t, q))) + Math.min(0.1, Math.log10(1 + (d.edition_count || 0)) / 30) })).sort((a, b) => b.s - a.s).map(x => x.d);
 async function wiki(q) {
   const j = await pedir(`https://es.wikipedia.org/w/api.php?${new URLSearchParams({ action: 'query', generator: 'prefixsearch', gpssearch: q, gpslimit: '10', gpsprofile: 'fuzzy', prop: 'description|pageprops', ppprop: 'wikibase_item', redirects: '1', format: 'json', origin: '*' })}`, 'Wikipedia', 1000);
   return Object.values(j?.query?.pages || {}).sort((a, b) => a.index - b.index).map(p => ({ title: p.title, desc: p.description }));
 }
-async function porAutor(autor, q) {
-  const a = (await pedir(`${OL}/search/authors.json?${new URLSearchParams({ q: autor, limit: '5' })}`, 'OL autores'))?.docs || [];
-  let via = 'directo', cand = a;
-  if (!cand.length) { // autor mal escrito: búsqueda difusa por nombre
-    via = 'difuso';
-    const q2 = pal(autor).map(x => x.length > 6 ? x + '~2' : x.length > 3 ? x + '~1' : null).filter(Boolean).join(' AND ');
-    cand = (await pedir(`${OL}/search/authors.json?${new URLSearchParams({ q: q2, limit: '10' })}`, 'OL autores'))?.docs || [];
+// Un solo cuadro: se busca un autor en las primeras 3, 2 o 1 palabras; el resto se compara con sus obras.
+const ESCRITOR = /escritor|novelista|autor|poeta|historiador|psiquiatra|psic[oó]log|periodista|dramaturg|ensayista|mangaka/i;
+async function porAutor(texto) {
+  const p = texto.split(' '); let mejor = null;
+  for (const k of [3, 2, 1]) {
+    const pre = p.slice(0, k).join(' '), resto = p.slice(k).join(' ');
+    if (!resto || pre.length < 5) continue;
+    for (const w of await wiki(pre)) {
+      if (!ESCRITOR.test(w.desc || '')) continue;
+      const n = norm(w.title).split(' ');
+      const s = Math.max(...n.map((_, a) => Math.max(parecido(n.slice(a).join(' '), pre), parecido(n.slice(a, a + k).join(' '), pre))));
+      if (s >= 0.7 && (!mejor || s > mejor.s + 0.02)) mejor = { s, nombre: w.title.replace(/ \(.*/, ''), resto };
+    }
   }
-  const el = [...cand].sort((x, y) => (y.work_count || 0) - (x.work_count || 0))[0];
-  if (!el) return { autor: null, lista: [] };
+  if (!mejor) return { autor: null, lista: [] };
+  const a = (await pedir(`${OL}/search/authors.json?${new URLSearchParams({ q: mejor.nombre, limit: '5' })}`, 'OL autores'))?.docs || [];
+  const el = a.sort((x, y) => (y.work_count || 0) - (x.work_count || 0))[0];
+  if (!el) return { autor: mejor.nombre, obras: 0, lista: [] };
   const obras = await ol({ q: `author_key:${el.key}`, sort: 'editions', limit: '100' }, 'OL obras del autor');
-  return { autor: el.name, via, obras: obras.length, lista: ordenar(obras, q) };
+  return { autor: mejor.nombre, obras: obras.length, lista: ordenar(obras, mejor.resto) };
 }
 const R = [];
 for (const c of casos) {
   const f = { titulo: c.titulo };
-  f.parcial = { texto: c.parcial, olTitulo: pos(c, await ol({ title: c.parcial }, 'OL búsqueda')), olComodin: pos(c, await ol({ q: comodin(c.parcial) }, 'OL búsqueda')), wiki: pos(c, await wiki(c.parcial)) };
-  const dif = await ol({ q: difusa(c.error), limit: '50' }, 'OL difusa');
-  f.error = { texto: c.error, olTitulo: pos(c, await ol({ title: c.error }, 'OL búsqueda')), olDifusa: pos(c, ordenar(dif, c.error)), propuesta: ordenar(dif, c.error)[0]?.title, wiki: pos(c, await wiki(c.error)) };
-  const a = await porAutor(...c.conAutor);
-  f.autor = { texto: c.conAutor.join(' / '), autor: a.autor, via: a.via, obras: a.obras, posicion: pos(c, a.lista), propuesta: a.lista[0] && titulos(a.lista[0]).at(-1) };
+  f.parcial = { texto: c.parcial, olTitulo: pos(c, await ol({ title: c.parcial }, 'OL búsqueda')), wiki: pos(c, await wiki(c.parcial)) };
+  f.error = { texto: c.error, olTitulo: pos(c, await ol({ title: c.error }, 'OL búsqueda')), wiki: pos(c, await wiki(c.error)) };
+  const a = await porAutor(c.conAutor.join(' '));
+  f.autor = { texto: c.conAutor.join(' '), autor: a.autor, obras: a.obras, posicion: pos(c, a.lista), propuesta: a.lista[0] && titulos(a.lista[0]).at(-1) };
   R.push(f); console.log(JSON.stringify(f));
 }
 const en = (k, m, n) => R.filter(r => r[k][m] && r[k][m] <= n).length, N = R.length;
 const med = a => [...a].sort((x, y) => x - y)[a.length >> 1];
 let md = `# Prueba del buscador\n\n${new Date().toISOString()}. ${N} libros. Cada número indica cuántos casos muestran el libro correcto.\n\n| Situación | Método | En primer lugar | Entre los 5 primeros |\n|---|---|---|---|\n`;
-for (const [s, k, m, n] of [['Título a medio escribir', 'parcial', 'olTitulo', 'Open Library normal'], ['Título a medio escribir', 'parcial', 'olComodin', 'Open Library con comodín'], ['Título a medio escribir', 'parcial', 'wiki', 'Wikipedia en español'], ['Título con errores', 'error', 'olTitulo', 'Open Library normal'], ['Título con errores', 'error', 'olDifusa', 'Open Library difusa + parecido'], ['Título con errores', 'error', 'wiki', 'Wikipedia en español'], ['Autor y título con errores', 'autor', 'posicion', 'Obras del autor + parecido']])
+for (const [s, k, m, n] of [['Título a medio escribir', 'parcial', 'olTitulo', 'Open Library normal'], ['Título a medio escribir', 'parcial', 'wiki', 'Wikipedia en español'], ['Título con errores', 'error', 'olTitulo', 'Open Library normal'], ['Título con errores', 'error', 'wiki', 'Wikipedia en español'], ['Autor y título con errores', 'autor', 'posicion', 'Autor corregido con Wikipedia + sus obras en Open Library']])
   md += `| ${s} | ${n} | ${en(k, m, 1)} | ${en(k, m, 5)} |\n`;
-md += `\nCombinados, entre los 5 primeros: a medio escribir ${R.filter(r => [r.parcial.olTitulo, r.parcial.olComodin, r.parcial.wiki].some(x => x && x <= 5)).length}; con errores ${R.filter(r => [r.error.olTitulo, r.error.olDifusa, r.error.wiki].some(x => x && x <= 5)).length}.\n\n## Tiempo de respuesta (mediana)\n\n`;
+md += `\nCombinados, entre los 5 primeros: a medio escribir ${R.filter(r => [r.parcial.olTitulo, r.parcial.wiki].some(x => x && x <= 5)).length}; con errores ${R.filter(r => [r.error.olTitulo, r.error.wiki].some(x => x && x <= 5)).length}.\n\n## Tiempo de respuesta (mediana)\n\n`;
 for (const [k, v] of Object.entries(tiempos)) md += `- ${k}: ${med(v)} ms (${v.length} consultas)\n`;
 writeFileSync(new URL('resultados.md', dir), md);
 writeFileSync(new URL('resultados.json', dir), JSON.stringify({ casos: R, errores }, null, 1) + '\n');
