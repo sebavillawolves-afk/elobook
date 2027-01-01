@@ -167,7 +167,8 @@ def probar_buscador(nav, nombre, opciones):
     # Buscar, sin duplicados, abrir la ficha, traducir y guardar
     p.goto(URL + '#/buscar'); p.fill('#q', 'faro dormido'); p.keyboard.press('Enter'); p.wait_for_selector('#lista:has-text("Por ahora solo hay libros")')
     assert p.locator('.grande').count() == 1 and p.locator('.fila').count() == 0
-    p.locator('.grande').click(); p.wait_for_selector('text=Traducido automáticamente'); p.wait_for_selector('.seccion .ejemplar')
+    p.locator('.grande').click(); p.wait_for_selector('.libro-cuerpo'); assert 'no tiene una sinopsis' not in p.locator('.libro-cuerpo').inner_text()
+    p.wait_for_selector('text=Traducido automáticamente'); p.wait_for_selector('.seccion .ejemplar')
     cuerpo = p.locator('.libro-cuerpo').inner_text()
     assert '<b>escrita</b>' in cuerpo and '(50 lectores, Open Library)' in cuerpo and '311' in cuerpo and 'Fantasía' in cuerpo, cuerpo
     p.get_by_role('button', name='Ver texto original').click(); p.wait_for_selector('text=lighthouse keeper')

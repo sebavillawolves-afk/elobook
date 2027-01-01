@@ -2,7 +2,7 @@
 // Uso: node pruebas/buscador/casos.mjs   (necesita conexión)
 import { readFileSync, writeFileSync } from 'node:fs';
 import { pedirJSON } from '../../app/js/red.js';
-import { sugerencias, libroDeArticulo, buscar, quizas } from '../../app/js/buscador.js';
+import { sugerencias, libroDeArticulo, buscar, quizas, tambien } from '../../app/js/buscador.js';
 import { norm } from '../../app/js/texto.js';
 
 pedirJSON.opciones = { headers: { 'User-Agent': 'Elobook-prueba/0.2 (https://github.com/sebavillawolves-afk/elobook)' } };
@@ -22,7 +22,7 @@ for (const c of casos) {
     const r = await buscar(texto);
     const pos = r.libros.findIndex((l) => acierta(c, l)) + 1;
     const x = { texto, resultados: r.libros.length, posicion: pos, falla: r.falla, primero: r.libros[0] && `${r.libros[0].titulo} | ${r.libros[0].autor} | ${r.libros[0].lectores}` };
-    if (!r.libros.length) { const q = r.falla ? null : await quizas(texto, r.dudosos); x.quizas = q ? `${q.libro.titulo} | ${q.libro.autor}` : null; x.bien = acierta(c, q?.libro); } else x.bien = pos > 0 && pos <= 5;
+    if (!r.libros.length) { const q = r.falla ? null : await quizas(texto, r.dudosos); x.quizas = q ? `${q.libro.titulo} | ${q.libro.autor}` : null; x.bien = acierta(c, q?.libro); } else { x.bien = pos > 0 && pos <= 5; if (!x.bien) { const o = await tambien(texto, r.libros); x.quizas = o?.titulo; x.bien = acierta(c, o); } }
     x.ms = Date.now() - t;
     return x;
   };

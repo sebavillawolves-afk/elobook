@@ -12,7 +12,7 @@ with sync_playwright() as pw:
     nav = pw.chromium.launch(); c = {k: v for k, v in pw.devices['iPhone 13'].items() if k != 'default_browser_type'}
     p = nav.new_context(locale='es-CL', **c).new_page(); p.set_default_timeout(60000)
     errores = []; p.on('pageerror', lambda e: errores.append(str(e)))
-    for i, (texto, titulo) in enumerate([('habitos ato', 'Hábitos'), ('cien años de so', 'Cien años de soledad'), ('la asistenta', 'La asistenta'), ('the housemaid', 'Housemaid'), ('crimen y castigo', 'Crimen')]):
+    for i, (texto, titulo) in enumerate([('habitos ato', 'Hábitos'), ('cien años de so', 'Cien años de soledad'), ('la asistenta', 'La asistenta'), ('the housemaid', 'La empleada'), ('crimen y castigo', 'Crimen')]):
         p.goto(URL + '#/'); p.goto(URL + '#/buscar'); p.wait_for_selector('#q')
         t = time.time(); p.keyboard.type(texto, delay=60)
         p.wait_for_selector('.grande, #lista .boton'); p.wait_for_timeout(600); t1 = time.time() - t
@@ -24,6 +24,7 @@ with sync_playwright() as pw:
         t = time.time(); p.locator('.grande').click(); p.wait_for_selector('.libro-cuerpo')
         p.wait_for_function("!/Cargando la sinopsis|Traduciendo/.test(document.querySelector('.libro-cuerpo').innerText)")
         print(texto, 'sugerencia', round(t1, 1), 's, ficha', round(time.time() - t, 1), 's\n', p.locator('.libro-cuerpo').inner_text()[:1500], '\n')
+        assert 'no tiene una sinopsis' not in p.locator('.libro-cuerpo').inner_text() or texto == 'la asistenta'
         assert titulo.lower() in p.locator('h1').inner_text().lower(), p.locator('h1').inner_text()
         p.get_by_role('button', name='Por leer', exact=True).click(); p.wait_for_timeout(2500)
         p.screenshot(path=str(CAPTURAS / f'{i}-ficha.png'), full_page=True)

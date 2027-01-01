@@ -2,7 +2,7 @@ import { ESTADOS, nombreEstado, claveDe, partesDe, hoy, fechaValida, crearLectur
 import { crearAlmacen } from './almacen.js';
 import { TITULOS, CATALOGO, MUESTRA } from './catalogo.js';
 import { portada, fondoDe, colorDePortada, esc } from './portadas.js';
-import { buscar, buscarPropios, claveDeAutor, libroDeArticulo, quizas, sugerencias } from './buscador.js';
+import { buscar, buscarPropios, claveDeAutor, libroDeArticulo, quizas, sugerencias, tambien } from './buscador.js';
 import { detalleDe, enlaceOL, obrasDeAutor } from './openlibrary.js';
 import { huella, norm, recortar } from './texto.js';
 import { traducir } from './traductor.js';
@@ -156,8 +156,8 @@ function sinopsisReal(t, d) {
 
 function verLibro(t) {
   const l = biblioteca.lecturas[t.id];
-  const d = detalles.get(t.id);
   const real = esReal(t);
+  const d = detalles.get(t.id) ?? (real ? { estado: 'cargando' } : null); // al abrir, aún no se ha pedido
   const otros = real ? d?.otros ?? [] : TITULOS.filter((x) => x.autor === t.autor && x.id !== t.id);
   const falta = d?.estado === 'cargando' ? 'Cargando…' : 'Sin información';
   const datos = [['Páginas', t.paginas ?? falta], ['Publicación', t.anio ?? falta], ['Editorial', t.editorial ?? falta], ['Géneros', t.generos.join(', ') || falta]];
@@ -423,7 +423,7 @@ function pintarBusqueda() {
   } else {
     arriba.innerHTML = primero ? pieza(primero, true) : `<p>${b.falla ? 'No se pudo buscar' : 'No hay resultados para'} «${esc(b.texto)}».</p>`;
     const dudosos = (b.dudosos ?? []).map((x) => pieza(x, false)).join('');
-    lista.innerHTML = `${filas}${b.falla ? sinRed : ''}${dudosos ? `<h2>Otros resultados</h2>${dudosos}` : ''}${primero || b.falla ? '' : '<p class="nota">Escribe solo el apellido del autor o una palabra del título.</p>'}${manga}${CREDITO}`;
+    lista.innerHTML = `${b.tambien ? `<h2>Quizás quisiste decir</h2>${pieza(b.tambien, false)}${filas ? '<h2>Otros resultados</h2>' : ''}` : ''}${filas}${b.falla ? sinRed : ''}${dudosos ? `<h2>Otros resultados</h2>${dudosos}` : ''}${primero || b.falla ? '' : '<p class="nota">Escribe solo el apellido del autor o una palabra del título.</p>'}${manga}${CREDITO}`;
   }
 }
 
@@ -468,7 +468,13 @@ async function buscarAhora(texto) {
   const nuevos = (libros) => { ver(libros); return libros.filter((l) => !ya.has(l.id)).map((l) => ({ t: catalogo.get(l.id) })); };
   b.items = [...mios, ...nuevos(r.libros)];
   b.falla = r.falla;
-  if (b.items.length || b.falla) { b.fase = 'listo'; pintar(); return; }
+  if (b.items.length || b.falla) {
+    b.fase = 'listo';
+    pintar();
+    const otro = !mios.length && !b.falla && await tambien(texto, r.libros);
+    if (otro) { ver([otro]); b.tambien = { t: catalogo.get(otro.id) }; pintar(); }
+    return;
+  }
   b.fase = 'corrigiendo';
   pintar();
   const q = await quizas(texto, r.dudosos).catch(() => null);

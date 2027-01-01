@@ -158,7 +158,7 @@ export function huella(s) {
 const GENEROS = [
   [/fantas(y|ia)|fantastica/, 'Fantasía'], [/science fiction|ciencia ficcion/, 'Ciencia ficción'],
   [/thriller|suspens/, 'Suspenso'], [/mystery|misterio/, 'Misterio'], [/detective|crime|policia|criminal/, 'Policial'],
-  [/horror|terror/, 'Terror'], [/romance|love stor|romantic|novela rosa/, 'Romance'], [/historical fiction|fiction historical|novela historica/, 'Histórica'],
+  [/horror|terror/, 'Terror'], [/romance(?! (lit|lang))|love stor|romantic|novela rosa/, 'Romance'], [/historical fiction|fiction historical|novela historica/, 'Histórica'],
   [/erotic/, 'Erótica'], [/dystopi|distopi/, 'Distopía'], [/magic realism|realismo magico/, 'Realismo mágico'],
   [/comic|graphic novel|historieta/, 'Cómic'], [/\bmanga\b/, 'Manga'], [/poetry|poesia/, 'Poesía'], [/drama|theater|teatro/, 'Teatro'],
   [/short stor|cuentos/, 'Cuentos'], [/biograph|biografi|memoir|memorias/, 'Biografía'], [/essay|ensayo/, 'Ensayo'],

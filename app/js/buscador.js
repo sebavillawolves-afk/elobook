@@ -104,6 +104,14 @@ export async function buscar(escrito) {
 }
 
 /* ---------- Quizás quisiste decir ---------- */
+// Hay fichas con el título mal escrito y sin lectores ("Orgullo y perjuicio"). Si solo aparece
+// eso, se ofrece además un libro conocido de título parecido, sin esconder los resultados.
+export async function tambien(escrito, libros) {
+  if (!libros.length || libros.some((l) => l.lectores > 0)) return null;
+  const q = await quizas(escrito).catch(() => null);
+  return q && q.libro.lectores >= 10 && !libros.some((l) => l.id === q.libro.id) ? q.libro : null;
+}
+
 // Cada forma de separar lo escrito en autor y título, en cualquier orden.
 export function divisiones(escrito) {
   const p = norm(escrito).split(' ').filter(Boolean);
@@ -117,6 +125,7 @@ export function divisiones(escrito) {
 const parecidoAutor = (escrito, nombre) => {
   const n = norm(nombre).split(' ');
   const k = escrito.split(' ').length;
+  if (k === 1 && n.length > 1) return Math.max(...n.slice(1).map((x) => parecido(x, escrito))); // un nombre de pila no identifica a nadie
   return Math.max(...n.map((_, i) => parecido(n.slice(i, i + k).join(' '), escrito)), parecido(nombre, escrito));
 };
 const parecidoTitulo = (l, escrito) => Math.max(parecido(l.titulo, escrito), l.original ? parecido(l.original, escrito) : 0);
@@ -161,10 +170,11 @@ export async function quizas(escrito, dudosos = []) {
   for (const [autor, titulo, lista] of listas) {
     for (const a of lista.filter((x) => x.tipo === 'autor')) {
       const s = parecidoAutor(autor, a.titulo);
-      if (s >= 0.78 && s > (autores.get(a.titulo)?.s ?? 0)) autores.set(a.titulo, { s, a, titulo });
+      const nota = s + 0.15 * autor.split(' ').length; // nombre y apellido valen más que solo uno
+      if (s >= 0.78 && nota > (autores.get(a.titulo)?.nota ?? 0)) autores.set(a.titulo, { nota, a, titulo });
     }
   }
-  const elegidos = [...autores.values()].sort((x, y) => y.s - x.s).slice(0, 2);
+  const elegidos = [...autores.values()].sort((x, y) => y.nota - x.nota).slice(0, 2);
   for (const { a, titulo } of elegidos) {
     const clave = await intentar(() => claveDeAutor(a));
     const obras = clave ? (await intentar(() => obrasDeAutor(clave))) ?? [] : [];
