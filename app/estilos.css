@@ -29,8 +29,7 @@ main, main:focus-visible { outline: none; display: block; }
 body:not([data-pantalla=inicio]) .cabecera > :not(.menu) { display: none; }
 body:not([data-pantalla=inicio]) .cabecera { padding: 0; }
 .marca { flex: none; white-space: nowrap; font-size: 24px; font-weight: 800; letter-spacing: -.02em; }
-.cabecera .logo-e { height: .84em; width: auto; margin-right: .07em; vertical-align: -.06em; stroke: none; }
-.cabecera .logo-e path[stroke] { fill: none; }
+.cabecera .logo-e { height: 1.2em; width: auto; margin-right: .05em; vertical-align: -.03em; stroke: none; }
 .boton-respaldo { width: 44px; height: 44px; border-radius: 22px; background: var(--verde-muy-suave); color: var(--verde); display: grid; place-items: center; }
 .cabecera svg, .volver svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
 .menu { position: fixed; z-index: 10; left: 0; right: 0; bottom: 0; display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); background: #FFF; border-top: 1px solid var(--linea); padding: 6px 4px calc(8px + env(safe-area-inset-bottom)); }
