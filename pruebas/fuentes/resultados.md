@@ -1,17 +1,17 @@
 # Resultados de la prueba de fuentes
 
-Ejecución: 2027-01-01T16:49:54.831Z. Sin claves.
+Ejecución: 2027-01-01T16:53:55.510Z. Sin claves.
 
 | Medición | Open Library (20) | Google Books (20) | MangaDex (10) |
 |---|---|---|---|
 | Encontrados | 20 | 0 | 10 |
-| Portada | 19 | 0 | 10 |
-| Portada de edición en español | 16 | — | — |
-| Sinopsis en cualquier idioma | 18 | 0 | 10 |
-| Sinopsis en español | 16 | 0 | 3 |
-| Puntaje | 19 | 0 | 10 |
+| Portada | 20 | 0 | 10 |
+| Portada de edición en español | 18 | — | — |
+| Sinopsis en cualquier idioma | 19 | 0 | 10 |
+| Sinopsis en español | 18 | 0 | 3 |
+| Puntaje | 20 | 0 | 10 |
 
-Open Library: 16 aparecen al buscar solo el título en español y 15 salen en primer lugar.
+Open Library: 18 aparecen al buscar solo el título en español y 17 salen en primer lugar.
 
 Google Books: 4 títulos consultados, 4 rechazados.
 
@@ -33,10 +33,10 @@ Google Books: 4 títulos consultados, 4 rechazados.
 | Harry Potter y la piedra filosofal | Harry Potter and the Philosopher's Stone | Sí | Sí | Sí | 4.23 (1143) | Rechazada | Rechazada | Rechazada |
 | It | It | Sí | Sí | Sí | 4.08 (510) | Rechazada | Rechazada | Rechazada |
 | Asesinato en el Orient Express | Murder on the Orient Express | Sí | Sí | Sí | 4.17 (145) | Rechazada | Rechazada | Rechazada |
-| Tokio blues | Norwegian wood | No | No | No | — (0) | Rechazada | Rechazada | Rechazada |
+| Tokio blues | ノルウェイの森 (Noruwei no Mori) | Sí | Sí | Sí | 3.86 (128) | Rechazada | Rechazada | Rechazada |
 | Sapiens | Sapiens | Sí | Sí | No | 4.19 (223) | Rechazada | Rechazada | Rechazada |
 | Hábitos atómicos | Atomic Habits | Sí | Sí | Sí | 3.96 (1556) | Rechazada | Rechazada | Rechazada |
-| El hombre en busca de sentido | Man's Search for Meaning adapted for Young Adults | Sí | No | No | 3.38 (13) | Rechazada | Rechazada | Rechazada |
+| El hombre en busca de sentido | ... Trotzdem Ja zum Leben sagen | Sí | Sí | Sí | 4.3 (247) | Rechazada | Rechazada | Rechazada |
 | La asistenta | The Housemaid | Sí | Sí | Sí | 3.67 (36) | Rechazada | Rechazada | Rechazada |
 | Alas de sangre | Fourth Wing | Sí | Sí | Sí | 4.35 (132) | Rechazada | Rechazada | Rechazada |
 
