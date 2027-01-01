@@ -143,7 +143,7 @@ def simular(ctx, estado):
             return dar({'responseData': {'translatedText': 'El viejo farero encuentra una carta <b>escrita</b> por su propia mano.'}, 'responseStatus': 200})
         if u.path == '/search.json':
             b = q['q']
-            return dar({'docs': [FARO] if 'OL1W' in b else [OTRO] if 'OL2W' in b else [FARO, OTRO, FRANCES, CATALAN] if 'author_key' in b else [FARO, {**FARO, 'key': '/works/OL3W', 'edition_count': 1}] if b == 'faro dormido' else []})
+            return dar({'docs': [FARO] if 'OL1W' in b else [OTRO] if 'OL2W' in b else [FARO, OTRO, FRANCES, CATALAN] if 'author_key' in b else [FARO, {**FARO, 'key': '/works/OL3W', 'edition_count': 1}] if 'faro dormido' in b and 'pharo' not in b else []})
         if u.path.endswith('editions.json'): return dar({'entries': [{'title': 'El faro dormido', 'languages': [{'key': '/languages/spa'}], 'publishers': ['Alba'], 'number_of_pages': 311}] if 'OL1W' in u.path else []})
         return dar({'title': 'The Lighthouse', 'description': INGLES, 'subjects': ['Fantasy'], 'type': {'key': '/type/work'}})
     ctx.route(lambda u: not u.startswith(URL), responder)

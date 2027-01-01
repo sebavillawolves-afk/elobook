@@ -14,7 +14,7 @@ with sync_playwright() as pw:
         t = time.time(); p.goto(URL + '#/buscar/' + a + '/autor'); p.wait_for_function("t => !/Buscando/.test(document.querySelector('#destacado').innerText) && document.querySelector('#lista').innerText.length > 20", arg=a); p.wait_for_timeout(200)
         print('AUTOR', a, round(time.time() - t, 1), 's |', p.locator('#destacado').inner_text().replace('\n', ' / ')[:90], '|', [x.split('\n')[0] for x in p.locator('.fila').all_inner_texts()][:45])
         if a == 'murakami': p.wait_for_timeout(1500); p.screenshot(path=str(F / 'autor.png'))
-    for b in ['cien años de soledad', 'habitos atomicos', 'la casa de los espiritus', 'el nombre del viento', 'dune', 'alas de sangre', 'sapiens', '1984 orwell', 'crimen y castigo', 'el psicoanalista', 'los detectives salvajes', 'harry potter piedra filosofal', 'el alquimista', 'tokio blues', 'el principito', 'la sombra del viento']:
+    for b in ['poeta chileno', 'homes sense dones', 'cien años de soledad', 'habitos atomicos', 'la casa de los espiritus', 'el nombre del viento', 'dune', 'alas de sangre', 'sapiens', '1984 orwell', 'crimen y castigo', 'el psicoanalista', 'los detectives salvajes', 'harry potter piedra filosofal', 'el alquimista', 'tokio blues', 'el principito', 'la sombra del viento']:
         p.goto(URL + '#/buscar/' + b); p.wait_for_selector('.grande img, #destacado:has-text("No hay")')
         if not p.locator('.grande').count(): print('FICHA', b, 'sin resultados'); continue
         p.wait_for_timeout(1500); t = time.time(); p.locator('.grande').click(); p.wait_for_selector('.libro-cuerpo'); p.wait_for_selector('.libro-cuerpo .sinopsis, .libro-cuerpo:has-text("no tiene una sinopsis")'); t1 = time.time() - t
