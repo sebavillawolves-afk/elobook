@@ -14,7 +14,7 @@
     {"es":"Harry Potter y la piedra filosofal","orig":"Harry Potter and the Philosopher's Stone","autor":["Rowling"],"genero":"Juvenil"},
     {"es":"It","orig":"It","autor":["Stephen King"],"genero":"Terror"},
     {"es":"Asesinato en el Orient Express","orig":"Murder on the Orient Express","autor":["Christie"],"genero":"Policial"},
-    {"es":"Tokio blues","orig":"Norwegian Wood","autor":["Murakami"],"genero":"Literaria japonesa"},
+    {"es":"Tokio blues","orig":"Norwegian Wood","autor":["Murakami","村上"],"genero":"Literaria japonesa"},
     {"es":"Sapiens","orig":"Sapiens","autor":["Harari"],"genero":"Historia"},
     {"es":"Hábitos atómicos","orig":"Atomic Habits","autor":["Clear"],"genero":"Desarrollo personal"},
     {"es":"El hombre en busca de sentido","orig":"Man's Search for Meaning","autor":["Frankl"],"genero":"Psicología"},

@@ -60,15 +60,18 @@ async function imagenValida(url, pausa) {
 async function openLibrary(l) {
   const campos = 'key,title,author_name,cover_i,ratings_average,ratings_count,edition_count,language';
   // Se busca por título en español y por título original, y se elige la ficha con más ediciones (las demás suelen ser duplicados).
-  const buscar = async t => {
-    const q = new URLSearchParams({ title: t, author: l.autor[0], fields: campos, limit: '20' });
-    const r = await pedir(`https://openlibrary.org/search.json?${q}`);
-    return (r.json?.docs || []).filter(d => autorOk(d.author_name, l));
+  const buscar = async (t, conAutor) => {
+    const q = new URLSearchParams({ title: t, fields: campos, limit: '20', ...(conAutor && { author: l.autor[0] }) });
+    return (await pedir(`https://openlibrary.org/search.json?${q}`)).json?.docs || [];
   };
-  const conEs = await buscar(l.es);
-  const conOrig = l.orig === l.es ? conEs : (await buscar(l.orig)).filter(d => tituloOk(d.title, l));
+  const delAutor = a => a.filter(d => autorOk(d.author_name, l));
+  const soloTitulo = await buscar(l.es, false); // lo que haría un usuario
+  const conEs = delAutor(await buscar(l.es, true));
+  const conOrig = l.orig === l.es ? [] : delAutor([...await buscar(l.orig, true), ...await buscar(l.orig, false)]).filter(d => tituloOk(d.title, l));
   const mayor = a => [...a].sort((x, y) => y.edition_count - x.edition_count)[0];
-  const doc = mayor([...conEs.filter(d => tituloOk(d.title, l)), ...conOrig]) || mayor(conEs);
+  // El primer resultado del autor en cada búsqueda en español compite aunque su título esté en otro idioma.
+  const primeros = [conEs[0], delAutor(soloTitulo)[0]].filter(Boolean);
+  const doc = mayor([...delAutor([...conEs, ...soloTitulo]).filter(d => tituloOk(d.title, l)), ...conOrig, ...primeros]);
   if (!doc) return { encontrado: false };
   const obra = (await pedir(`https://openlibrary.org${doc.key}.json`)).json || {};
   const eds = [];
@@ -83,7 +86,7 @@ async function openLibrary(l) {
   const sinopsisEs = textos.find(t => idioma(t) === 'es');
   const cubEs = espCub?.covers.find(c => c > 0);
   return {
-    encontrado: true, hallableEnEspanol: conEs.some(d => d.key === doc.key), primeroEnEspanol: conEs[0]?.key === doc.key, duplicados: conEs.filter(d => d.key !== doc.key && tituloOk(d.title, l)).length, clave: doc.key, titulo: doc.title, autor: doc.author_name?.[0],
+    encontrado: true, hallableEnEspanol: soloTitulo.some(d => d.key === doc.key), primeroEnEspanol: soloTitulo[0]?.key === doc.key, duplicados: conEs.filter(d => d.key !== doc.key && tituloOk(d.title, l)).length, clave: doc.key, titulo: doc.title, autor: doc.author_name?.[0],
     ediciones: eds.length, edicionesEs: esp.length,
     portada: !!doc.cover_i && await imagenValida(`https://covers.openlibrary.org/b/id/${doc.cover_i}-M.jpg?default=false`, 500),
     portadaEs: !!cubEs && await imagenValida(`https://covers.openlibrary.org/b/id/${cubEs}-M.jpg?default=false`, 500),
