@@ -1,0 +1,45 @@
+name: Probar y publicar la app
+
+on:
+  push:
+    branches: [main]
+    paths: ['app/**', 'pruebas/app/**', '.github/workflows/publicar.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  probar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test pruebas/app/*.test.mjs
+
+  # Solo publica si las pruebas pasan y el repositorio es público
+  # (GitHub Pages gratuito no admite repositorios privados).
+  publicar:
+    needs: probar
+    if: ${{ !github.event.repository.private }}
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+      contents: read
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: app
+      - id: pages
+        uses: actions/deploy-pages@v4
