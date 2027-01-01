@@ -1,0 +1,36 @@
+{
+  "libros": [
+    {"es":"Cien años de soledad","orig":"Cien años de soledad","autor":["Márquez","Marquez"],"genero":"Clásico latinoamericano"},
+    {"es":"La casa de los espíritus","orig":"La casa de los espíritus","autor":["Allende"],"genero":"Realismo mágico"},
+    {"es":"Los detectives salvajes","orig":"Los detectives salvajes","autor":["Bolaño","Bolano"],"genero":"Literaria"},
+    {"es":"Poeta chileno","orig":"Poeta chileno","autor":["Zambra"],"genero":"Literaria reciente"},
+    {"es":"La sombra del viento","orig":"La sombra del viento","autor":["Zafón","Zafon"],"genero":"Misterio"},
+    {"es":"Nuestra parte de noche","orig":"Nuestra parte de noche","autor":["Enríquez","Enriquez"],"genero":"Terror"},
+    {"es":"Crimen y castigo","orig":"Crime and Punishment","autor":["Dost","Достоевский"],"genero":"Clásico ruso"},
+    {"es":"Orgullo y prejuicio","orig":"Pride and Prejudice","autor":["Austen"],"genero":"Romance clásico"},
+    {"es":"1984","orig":"Nineteen Eighty-Four","autor":["Orwell"],"genero":"Distopía"},
+    {"es":"Dune","orig":"Dune","autor":["Herbert"],"genero":"Ciencia ficción"},
+    {"es":"El nombre del viento","orig":"The Name of the Wind","autor":["Rothfuss"],"genero":"Fantasía"},
+    {"es":"Harry Potter y la piedra filosofal","orig":"Harry Potter and the Philosopher's Stone","autor":["Rowling"],"genero":"Juvenil"},
+    {"es":"It","orig":"It","autor":["Stephen King"],"genero":"Terror"},
+    {"es":"Asesinato en el Orient Express","orig":"Murder on the Orient Express","autor":["Christie"],"genero":"Policial"},
+    {"es":"Tokio blues","orig":"Norwegian Wood","autor":["Murakami"],"genero":"Literaria japonesa"},
+    {"es":"Sapiens","orig":"Sapiens","autor":["Harari"],"genero":"Historia"},
+    {"es":"Hábitos atómicos","orig":"Atomic Habits","autor":["Clear"],"genero":"Desarrollo personal"},
+    {"es":"El hombre en busca de sentido","orig":"Man's Search for Meaning","autor":["Frankl"],"genero":"Psicología"},
+    {"es":"La asistenta","orig":"The Housemaid","autor":["McFadden"],"genero":"Thriller reciente"},
+    {"es":"Alas de sangre","orig":"Fourth Wing","autor":["Yarros"],"genero":"Romantasy reciente"}
+  ],
+  "mangas": [
+    {"t":"One Piece","genero":"Aventura","tomos":null},
+    {"t":"Death Note","genero":"Suspenso","tomos":12},
+    {"t":"Fullmetal Alchemist","genero":"Fantasía","tomos":27},
+    {"t":"Nana","genero":"Romance y drama","tomos":21,"autor":"Yazawa"},
+    {"t":"Monster","genero":"Thriller","tomos":18,"autor":"Urasawa"},
+    {"t":"Slam Dunk","genero":"Deportes","tomos":31},
+    {"t":"Fruits Basket","genero":"Shojo","tomos":23},
+    {"t":"Uzumaki","genero":"Terror","tomos":3},
+    {"t":"Spy x Family","genero":"Comedia","tomos":null},
+    {"t":"Berserk","genero":"Fantasía oscura","tomos":null}
+  ]
+}

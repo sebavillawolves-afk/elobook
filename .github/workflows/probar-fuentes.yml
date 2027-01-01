@@ -1,0 +1,31 @@
+name: Probar fuentes de datos
+
+# Solo a mano: pestaña Actions > Probar fuentes de datos > Run workflow.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: probar-fuentes
+
+jobs:
+  probar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Consultar las fuentes (sin claves)
+        run: node pruebas/fuentes/probar.mjs
+      - name: Guardar resultados en el repositorio
+        run: |
+          cat pruebas/fuentes/resultados.md >> "$GITHUB_STEP_SUMMARY"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add pruebas/fuentes/resultados.json pruebas/fuentes/resultados.md
+          git diff --cached --quiet || git commit -m "Resultados de la prueba de fuentes"
+          git push
