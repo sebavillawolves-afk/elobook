@@ -70,7 +70,8 @@ const tituloLegible = (l) => l.titulo !== 'Sin título' && !/^(l['’]|le |les |
 // Muchas fichas no declaran idioma: si hay pocos resultados, se suman las que calzan por su título.
 async function enEspanolOIngles(parametros, escrito, minimo) {
   const filtrada = { ...parametros, q: `(${parametros.q}) AND language:(spa OR eng)` };
-  let docs = await consultar(filtrada);
+  // Con algunos títulos muy editados el filtro no responde: se sigue sin él.
+  let docs = await consultar(filtrada, { intentos: 1, espera: 9000 }).catch((e) => { console.warn(e); return []; });
   if (docs.length < minimo) {
     const vistos = new Set(docs.map((d) => d.key));
     docs = [...docs, ...(await consultar(parametros).catch((e) => { if (!docs.length) throw e; return []; })).filter((d) => !vistos.has(d.key))];
@@ -111,7 +112,7 @@ async function terminar(libros) {
   const nombres = await nombresEnEspanol([...new Set(extranos.map((l) => l.autorId).filter(Boolean))]);
   return libros.map(({ _autores, _claves, _otros, ...l }) => (esLatino(l.autor) ? l : { ...l, autor: nombres[l.autorId] || alternativo(_otros) || l.autor }));
 }
-const consultar = async (parametros) => (await pedirJSON(`${OL}/search.json?${new URLSearchParams({ fields: CAMPOS, lang: 'es', ...parametros })}`)).docs ?? [];
+const consultar = async (parametros, opciones) => (await pedirJSON(`${OL}/search.json?${new URLSearchParams({ fields: CAMPOS, lang: 'es', ...parametros })}`, opciones)).docs ?? [];
 // Los signos que Open Library lee como instrucciones se quitan.
 const limpia = (q) => q.replace(/[^\p{L}\p{N}\s'-]/gu, ' ').replace(/\b(AND|OR|NOT)\b/g, (x) => x.toLowerCase()).replace(/(^|\s)-+/g, ' ').replace(/\s+/g, ' ').trim();
 
