@@ -3,7 +3,7 @@ name: Probar fuentes en español
 on:
   workflow_dispatch:
   push:
-    branches: [mejoras-portadas]
+    branches: [busqueda-rapida]
 
 permissions:
   contents: read
