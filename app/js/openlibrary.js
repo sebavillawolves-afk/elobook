@@ -65,7 +65,7 @@ export function enIdioma(d) {
   if (i.length) return i.includes('spa') || i.includes('eng');
   return esLatino(d.title ?? '') && ['es', 'en', null].includes(idiomaDe(d.title ?? ''));
 }
-const tituloLegible = (l) => l.titulo !== 'Sin título' && esLatino(l.titulo) && ['es', 'en', null].includes(idiomaDe(l.titulo));
+const tituloLegible = (l) => l.titulo !== 'Sin título' && !/^(l['’]|le |les |der |das )/i.test(l.titulo) && esLatino(l.titulo) && ['es', 'en', null].includes(idiomaDe(l.titulo));
 // Pide solo ediciones en español o inglés; así también el título llega en uno de esos idiomas.
 // Muchas fichas no declaran idioma: si hay pocos resultados, se suman las que calzan por su título.
 async function enEspanolOIngles(parametros, escrito, minimo) {

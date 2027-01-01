@@ -88,6 +88,11 @@ export async function encontrarAutor(escrito) {
   const [mejor, ...otros] = autores;
   if (mejor?.lectores >= 20) return { ...mejor, otros };
   const intentar = (x) => x.catch(() => []);
+  // "marques" por "marquez": si corregido lleva a alguien muy leído, es él.
+  for (const v of variantes(escrito).slice(0, 3)) {
+    const a = (await intentar(buscarAutores(v)))[0];
+    if (a?.lectores >= 200) return { ...a, otros: autores };
+  }
   const q = norm(escrito);
   for (const buscar of [() => sugerencias(escrito), async () => (await Promise.all(variantes(escrito).map((v) => intentar(sugerencias(v))))).flat(), () => articulos(escrito)]) {
     const a = (await intentar(buscar())).filter((x) => x.tipo === 'autor').map((x) => [parecidoAutor(q, x.titulo), x]).sort((x, y) => y[0] - x[0])[0];
