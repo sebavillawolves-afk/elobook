@@ -2,7 +2,7 @@
 // Las pantallas solo usan estas cuatro funciones, por si algún día cambia dónde se guarda.
 //
 //   leer()                 -> Promise<{ biblioteca, omitidas }>
-//   aplicar(cambios)       -> Promise<{ biblioteca, inverso }>   cambios: { clave: lectura | null }
+//   aplicar(cambios, fichas) -> Promise<{ biblioteca, inverso, fichas }>   cambios: { clave: lectura | null }
 //   reemplazar(biblioteca) -> Promise<void>
 //   escuchar(funcion)      avisa cuando la biblioteca cambia en otra pestaña o equipo
 
@@ -28,9 +28,9 @@ export function crearAlmacen(catalogo, deposito = globalThis.localStorage) {
 
   return {
     async leer() { return cargar(); },
-    async aplicar(cambios) {
+    async aplicar(cambios, fichas) {
       // Se parte de lo guardado, no de lo que hay en pantalla, por si otra pestaña lo cambió.
-      const r = aplicarCambios(cargar().biblioteca, cambios);
+      const r = aplicarCambios(cargar().biblioteca, cambios, fichas);
       guardar(r.biblioteca);
       return r;
     },
