@@ -1,0 +1,796 @@
+{
+ "fecha": "2027-01-01T16:45:47.911Z",
+ "libros": [
+  {
+   "titulo": "Cien años de soledad",
+   "genero": "Clásico latinoamericano",
+   "openLibrary": {
+    "encontrado": true,
+    "via": "es",
+    "clave": "/works/OL274505W",
+    "titulo": "Cien años de soledad",
+    "autor": "Gabriel García Márquez",
+    "ediciones": 210,
+    "edicionesEs": 76,
+    "portada": true,
+    "portadaEs": true,
+    "sinopsis": true,
+    "sinopsisEs": true,
+    "largoEs": 778,
+    "puntaje": 4.12,
+    "votos": 99
+   },
+   "googleBooks": {
+    "rechazado": true,
+    "estado": 429
+   }
+  },
+  {
+   "titulo": "La casa de los espíritus",
+   "genero": "Realismo mágico",
+   "openLibrary": {
+    "encontrado": true,
+    "via": "es",
+    "clave": "/works/OL1905255W",
+    "titulo": "La casa de los espíritus",
+    "autor": "Isabel Allende",
+    "ediciones": 117,
+    "edicionesEs": 49,
+    "portada": true,
+    "portadaEs": true,
+    "sinopsis": true,
+    "sinopsisEs": true,
+    "largoEs": 1190,
+    "puntaje": 4.42,
+    "votos": 33
+   },
+   "googleBooks": {
+    "rechazado": true,
+    "estado": 429
+   }
+  },
+  {
+   "titulo": "Los detectives salvajes",
+   "genero": "Literaria",
+   "openLibrary": {
+    "encontrado": true,
+    "via": "es",
+    "clave": "/works/OL712032W",
+    "titulo": "Los detectives salvajes",
+    "autor": "Roberto Bolaño",
+    "ediciones": 50,
+    "edicionesEs": 16,
+    "portada": true,
+    "portadaEs": true,
+    "sinopsis": true,
+    "sinopsisEs": true,
+    "largoEs": 1099,
+    "puntaje": 4.33,
+    "votos": 9
+   },
+   "googleBooks": {
+    "rechazado": true,
+    "estado": 429
+   }
+  },
+  {
+   "titulo": "Poeta chileno",
+   "genero": "Literaria reciente",
+   "openLibrary": {
+    "encontrado": true,
+    "via": "es",
+    "clave": "/works/OL21896301W",
+    "titulo": "Poeta chileno",
+    "autor": "Alejandro Zambra",
+    "ediciones": 4,
+    "edicionesEs": 1,
+    "portada": true,
+    "portadaEs": false,
+    "sinopsis": true,
+    "sinopsisEs": true,
+    "largoEs": 1657,
+    "puntaje": 4.33,
+    "votos": 3
+   },
+   "googleBooks": {
+    "rechazado": true,
+    "estado": 429
+   }
+  },
+  {
+   "titulo": "La sombra del viento",
+   "genero": "Misterio",
+   "openLibrary": {
+    "encontrado": true,
+    "via": "es",
+    "clave": "/works/OL278437W",
+    "titulo": "La sombra del viento",
+    "autor": "Carlos Ruiz Zafón",
+    "ediciones": 99,
+    "edicionesEs": 17,
+    "portada": true,
+    "portadaEs": true,
+    "sinopsis": true,
+    "sinopsisEs": true,
+    "largoEs": 1078,
+    "puntaje": 4.3,
+    "votos": 61
+   },
+   "googleBooks": {
+    "rechazado": true,
+    "omitido": true
+   }
+  },
+  {
+   "titulo": "Nuestra parte de noche",
+   "genero": "Terror",
+   "openLibrary": {
+    "encontrado": true,
+    "via": "es",
+    "clave": "/works/OL20901051W",
+    "titulo": "Nuestra parte de noche",
+    "autor": "Mariana Enríquez",
+    "ediciones": 10,
+    "edicionesEs": 2,
+    "portada": true,
+    "portadaEs": true,
+    "sinopsis": true,
+    "sinopsisEs": true,
+    "largoEs": 985,
+    "puntaje": 3.86,
+    "votos": 7
+   },
+   "googleBooks": {
+    "rechazado": true,
+    "omitido": true
+   }
+  },
+  {
+   "titulo": "Crimen y castigo",
+   "genero": "Clásico ruso",
+   "openLibrary": {
+    "encontrado": false
+   },
+   "googleBooks": {
+    "rechazado": true,
+    "omitido": true
+   }
+  },
+  {
+   "titulo": "Orgullo y prejuicio",
+   "genero": "Romance clásico",
+   "openLibrary": {
+    "encontrado": true,
+    "via": "es",
+    "clave": "/works/OL66554W",
+    "titulo": "Pride and Prejudice",
+    "autor": "Jane Austen",
+    "ediciones": 2000,
+    "edicionesEs": 58,
+    "portada": true,
+    "portadaEs": true,
+    "sinopsis": true,
+    "sinopsisEs": true,
+    "largoEs": 725,
+    "puntaje": 4.21,
+    "votos": 437
+   },
+   "googleBooks": {
+    "rechazado": true,
+    "omitido": true
+   }
+  },
+  {
+   "titulo": "1984",
+   "genero": "Distopía",
+   "openLibrary": {
+    "encontrado": true,
+    "via": "es",
+    "clave": "/works/OL1168083W",
+    "titulo": "1984",
+    "autor": "George Orwell",
+    "ediciones": 746,
+    "edicionesEs": 61,
+    "portada": true,
+    "portadaEs": true,
+    "sinopsis": true,
+    "sinopsisEs": true,
+    "largoEs": 910,
+    "puntaje": 4.32,
+    "votos": 491
+   },
+   "googleBooks": {
+    "rechazado": true,
+    "omitido": true
+   }
+  },
+  {
+   "titulo": "Dune",
+   "genero": "Ciencia ficción",
+   "openLibrary": {
+    "encontrado": true,
+    "via": "es",
+    "clave": "/works/OL893414W",
+    "titulo": "Dune",
+    "autor": "Frank Herbert",
+    "ediciones": 156,
+    "edicionesEs": 12,
+    "portada": true,
+    "portadaEs": true,
+    "sinopsis": true,
+    "sinopsisEs": true,
+    "largoEs": 951,
+    "puntaje": 4.33,
+    "votos": 480
+   },
+   "googleBooks": {
+    "rechazado": true,
+    "omitido": true
+   }
+  },
+  {
+   "titulo": "El nombre del viento",
+   "genero": "Fantasía",
+   "openLibrary": {
+    "encontrado": true,
+    "via": "es",
+    "clave": "/works/OL8479867W",
+    "titulo": "The Name of the Wind",
+    "autor": "Patrick Rothfuss",
+    "ediciones": 78,
+    "edicionesEs": 10,
+    "portada": true,
+    "portadaEs": true,
+    "sinopsis": true,
+    "sinopsisEs": true,
+    "largoEs": 1228,
+    "puntaje": 4.36,
+    "votos": 276
+   },
+   "googleBooks": {
+    "rechazado": true,
+    "omitido": true
+   }
+  },
+  {
+   "titulo": "Harry Potter y la piedra filosofal",
+   "genero": "Juvenil",
+   "openLibrary": {
+    "encontrado": true,
+    "via": "es",
+    "clave": "/works/OL82563W",
+    "titulo": "Harry Potter and the Philosopher's Stone",
+    "autor": "J. K. Rowling",
+    "ediciones": 405,
+    "edicionesEs": 37,
+    "portada": true,
+    "portadaEs": true,
+    "sinopsis": true,
+    "sinopsisEs": true,
+    "largoEs": 536,
+    "puntaje": 4.23,
+    "votos": 1143
+   },
+   "googleBooks": {
+    "rechazado": true,
+    "omitido": true
+   }
+  },
+  {
+   "titulo": "It",
+   "genero": "Terror",
+   "openLibrary": {
+    "encontrado": true,
+    "via": "es",
+    "clave": "/works/OL81613W",
+    "titulo": "It",
+    "autor": "Stephen King",
+    "ediciones": 96,
+    "edicionesEs": 11,
+    "portada": true,
+    "portadaEs": true,
+    "sinopsis": true,
+    "sinopsisEs": true,
+    "largoEs": 908,
+    "puntaje": 4.08,
+    "votos": 510
+   },
+   "googleBooks": {
+    "rechazado": true,
+    "omitido": true
+   }
+  },
+  {
+   "titulo": "Asesinato en el Orient Express",
+   "genero": "Policial",
+   "openLibrary": {
+    "encontrado": true,
+    "via": "es",
+    "clave": "/works/OL471576W",
+    "titulo": "Murder on the Orient Express",
+    "autor": "Agatha Christie",
+    "ediciones": 250,
+    "edicionesEs": 25,
+    "portada": true,
+    "portadaEs": true,
+    "sinopsis": true,
+    "sinopsisEs": true,
+    "largoEs": 589,
+    "puntaje": 4.17,
+    "votos": 145
+   },
+   "googleBooks": {
+    "rechazado": true,
+    "omitido": true
+   }
+  },
+  {
+   "titulo": "Tokio blues",
+   "genero": "Literaria japonesa",
+   "openLibrary": {
+    "encontrado": true,
+    "via": "es",
+    "clave": "/works/OL44080389W",
+    "titulo": "Tokio blues",
+    "autor": "Haruki Murakami",
+    "ediciones": 1,
+    "edicionesEs": 0,
+    "portada": true,
+    "portadaEs": false,
+    "sinopsis": false,
+    "sinopsisEs": false,
+    "largoEs": 0,
+    "puntaje": null,
+    "votos": 0
+   },
+   "googleBooks": {
+    "rechazado": true,
+    "omitido": true
+   }
+  },
+  {
+   "titulo": "Sapiens",
+   "genero": "Historia",
+   "openLibrary": {
+    "encontrado": true,
+    "via": "es",
+    "clave": "/works/OL17075811W",
+    "titulo": "Sapiens",
+    "autor": "Yuval Noah Harari",
+    "ediciones": 89,
+    "edicionesEs": 9,
+    "portada": true,
+    "portadaEs": true,
+    "sinopsis": true,
+    "sinopsisEs": false,
+    "largoEs": 0,
+    "puntaje": 4.19,
+    "votos": 223
+   },
+   "googleBooks": {
+    "rechazado": true,
+    "omitido": true
+   }
+  },
+  {
+   "titulo": "Hábitos atómicos",
+   "genero": "Desarrollo personal",
+   "openLibrary": {
+    "encontrado": true,
+    "via": "es",
+    "clave": "/works/OL17930368W",
+    "titulo": "Atomic Habits",
+    "autor": "James Clear",
+    "ediciones": 44,
+    "edicionesEs": 9,
+    "portada": true,
+    "portadaEs": true,
+    "sinopsis": true,
+    "sinopsisEs": true,
+    "largoEs": 663,
+    "puntaje": 3.96,
+    "votos": 1556
+   },
+   "googleBooks": {
+    "rechazado": true,
+    "omitido": true
+   }
+  },
+  {
+   "titulo": "El hombre en busca de sentido",
+   "genero": "Psicología",
+   "openLibrary": {
+    "encontrado": true,
+    "via": "es",
+    "clave": "/works/OL1268413W",
+    "titulo": "... Trotzdem Ja zum Leben sagen",
+    "autor": "Viktor Emil Frankl",
+    "ediciones": 111,
+    "edicionesEs": 8,
+    "portada": true,
+    "portadaEs": true,
+    "sinopsis": true,
+    "sinopsisEs": true,
+    "largoEs": 1414,
+    "puntaje": 4.3,
+    "votos": 247
+   },
+   "googleBooks": {
+    "rechazado": true,
+    "omitido": true
+   }
+  },
+  {
+   "titulo": "La asistenta",
+   "genero": "Thriller reciente",
+   "openLibrary": {
+    "encontrado": true,
+    "via": "es",
+    "clave": "/works/OL44879003W",
+    "titulo": "La asistenta",
+    "autor": "Freida McFadden",
+    "ediciones": 1,
+    "edicionesEs": 0,
+    "portada": true,
+    "portadaEs": false,
+    "sinopsis": false,
+    "sinopsisEs": false,
+    "largoEs": 0,
+    "puntaje": 5,
+    "votos": 1
+   },
+   "googleBooks": {
+    "rechazado": true,
+    "omitido": true
+   }
+  },
+  {
+   "titulo": "Alas de sangre",
+   "genero": "Romantasy reciente",
+   "openLibrary": {
+    "encontrado": true,
+    "via": "es",
+    "clave": "/works/OL29226517W",
+    "titulo": "Fourth Wing",
+    "autor": "Rebecca Yarros",
+    "ediciones": 15,
+    "edicionesEs": 2,
+    "portada": true,
+    "portadaEs": true,
+    "sinopsis": true,
+    "sinopsisEs": true,
+    "largoEs": 1019,
+    "puntaje": 4.35,
+    "votos": 132
+   },
+   "googleBooks": {
+    "rechazado": true,
+    "omitido": true
+   }
+  }
+ ],
+ "mangas": [
+  {
+   "titulo": "One Piece",
+   "genero": "Aventura",
+   "mangaDex": {
+    "encontrado": true,
+    "id": "a1c7c817-4e59-43b7-9365-09675a149a6f",
+    "titulo": "One Piece",
+    "clasificacion": "suggestive",
+    "estado": "ongoing",
+    "portada": true,
+    "sinopsis": true,
+    "sinopsisEs": true,
+    "largoEs": 418,
+    "puntaje": 9.55,
+    "tomosReferencia": 116,
+    "referenciaFija": false,
+    "tomosConPortada": 116,
+    "tomosConPortadaEs": 0,
+    "faltan": [],
+    "muestraDescargada": "3/3",
+    "ejemplo": "https://uploads.mangadex.org/covers/a1c7c817-4e59-43b7-9365-09675a149a6f/2f4aca53-64c7-46ac-ae85-3bc9b3169890.png.256.jpg"
+   }
+  },
+  {
+   "titulo": "Death Note",
+   "genero": "Suspenso",
+   "mangaDex": {
+    "encontrado": true,
+    "id": "75ee72ab-c6bf-4b87-badd-de839156934c",
+    "titulo": "Death Note",
+    "clasificacion": "safe",
+    "estado": "completed",
+    "portada": true,
+    "sinopsis": true,
+    "sinopsisEs": false,
+    "largoEs": 0,
+    "puntaje": 8.91,
+    "tomosReferencia": 12,
+    "referenciaFija": true,
+    "tomosConPortada": 12,
+    "tomosConPortadaEs": 0,
+    "faltan": [],
+    "muestraDescargada": "3/3",
+    "ejemplo": "https://uploads.mangadex.org/covers/75ee72ab-c6bf-4b87-badd-de839156934c/cc039cc8-37f7-49c8-9c35-3b0d0ec24d43.jpg.256.jpg"
+   }
+  },
+  {
+   "titulo": "Fullmetal Alchemist",
+   "genero": "Fantasía",
+   "mangaDex": {
+    "encontrado": true,
+    "id": "dd8a907a-3850-4f95-ba03-ba201a8399e3",
+    "titulo": "Fullmetal Alchemist",
+    "clasificacion": "suggestive",
+    "estado": "completed",
+    "portada": true,
+    "sinopsis": true,
+    "sinopsisEs": false,
+    "largoEs": 0,
+    "puntaje": 9.43,
+    "tomosReferencia": 27,
+    "referenciaFija": true,
+    "tomosConPortada": 27,
+    "tomosConPortadaEs": 0,
+    "faltan": [],
+    "muestraDescargada": "3/3",
+    "ejemplo": "https://uploads.mangadex.org/covers/dd8a907a-3850-4f95-ba03-ba201a8399e3/a9cd0207-1b86-4738-a2b5-3575c32d5315.jpg.256.jpg"
+   }
+  },
+  {
+   "titulo": "Nana",
+   "genero": "Romance y drama",
+   "mangaDex": {
+    "encontrado": true,
+    "id": "7e2ddc4c-c07c-4163-bf48-2b7c45f7b7fb",
+    "titulo": "NANA",
+    "clasificacion": "suggestive",
+    "estado": "hiatus",
+    "portada": true,
+    "sinopsis": true,
+    "sinopsisEs": false,
+    "largoEs": 0,
+    "puntaje": 9.48,
+    "tomosReferencia": 21,
+    "referenciaFija": true,
+    "tomosConPortada": 21,
+    "tomosConPortadaEs": 0,
+    "faltan": [],
+    "muestraDescargada": "3/3",
+    "ejemplo": "https://uploads.mangadex.org/covers/7e2ddc4c-c07c-4163-bf48-2b7c45f7b7fb/4eb41e2e-daa6-443d-a5ec-84765af12d2c.jpg.256.jpg"
+   }
+  },
+  {
+   "titulo": "Monster",
+   "genero": "Thriller",
+   "mangaDex": {
+    "encontrado": true,
+    "id": "d9e30523-9d65-469e-92a2-302995770950",
+    "titulo": "Monster",
+    "clasificacion": "suggestive",
+    "estado": "completed",
+    "portada": true,
+    "sinopsis": true,
+    "sinopsisEs": false,
+    "largoEs": 0,
+    "puntaje": 9.45,
+    "tomosReferencia": 18,
+    "referenciaFija": true,
+    "tomosConPortada": 18,
+    "tomosConPortadaEs": 0,
+    "faltan": [],
+    "muestraDescargada": "3/3",
+    "ejemplo": "https://uploads.mangadex.org/covers/d9e30523-9d65-469e-92a2-302995770950/93d166ed-bac0-42ad-89e6-6f0be4ce9d9d.jpg.256.jpg"
+   }
+  },
+  {
+   "titulo": "Slam Dunk",
+   "genero": "Deportes",
+   "mangaDex": {
+    "encontrado": true,
+    "id": "319df2e2-e6a6-4e3a-a31c-68539c140a84",
+    "titulo": "Slam Dunk!",
+    "clasificacion": "safe",
+    "estado": "completed",
+    "portada": true,
+    "sinopsis": true,
+    "sinopsisEs": false,
+    "largoEs": 0,
+    "puntaje": 9.47,
+    "tomosReferencia": 31,
+    "referenciaFija": true,
+    "tomosConPortada": 31,
+    "tomosConPortadaEs": 0,
+    "faltan": [],
+    "muestraDescargada": "3/3",
+    "ejemplo": "https://uploads.mangadex.org/covers/319df2e2-e6a6-4e3a-a31c-68539c140a84/684897b7-7d55-4da3-85e0-b41defbf5955.jpg.256.jpg"
+   }
+  },
+  {
+   "titulo": "Fruits Basket",
+   "genero": "Shojo",
+   "mangaDex": {
+    "encontrado": true,
+    "id": "e9b1d4ba-b8fb-48c3-8d52-5a4eefd05980",
+    "titulo": "Fruits Basket",
+    "clasificacion": "safe",
+    "estado": "completed",
+    "portada": true,
+    "sinopsis": true,
+    "sinopsisEs": false,
+    "largoEs": 0,
+    "puntaje": 9.21,
+    "tomosReferencia": 23,
+    "referenciaFija": true,
+    "tomosConPortada": 23,
+    "tomosConPortadaEs": 0,
+    "faltan": [],
+    "muestraDescargada": "3/3",
+    "ejemplo": "https://uploads.mangadex.org/covers/e9b1d4ba-b8fb-48c3-8d52-5a4eefd05980/821a7f55-fe62-48c0-87e2-87095748f5c2.jpg.256.jpg"
+   }
+  },
+  {
+   "titulo": "Uzumaki",
+   "genero": "Terror",
+   "mangaDex": {
+    "encontrado": true,
+    "id": "f4cfbb1c-766e-49db-ae80-1a5db3cbcc1b",
+    "titulo": "Uzumaki",
+    "clasificacion": "safe",
+    "estado": "completed",
+    "portada": true,
+    "sinopsis": true,
+    "sinopsisEs": false,
+    "largoEs": 0,
+    "puntaje": 8.67,
+    "tomosReferencia": 3,
+    "referenciaFija": true,
+    "tomosConPortada": 3,
+    "tomosConPortadaEs": 0,
+    "faltan": [],
+    "muestraDescargada": "3/3",
+    "ejemplo": "https://uploads.mangadex.org/covers/f4cfbb1c-766e-49db-ae80-1a5db3cbcc1b/3f2e4154-de6a-4168-a749-317fe6d1a46d.jpg.256.jpg"
+   }
+  },
+  {
+   "titulo": "Spy x Family",
+   "genero": "Comedia",
+   "mangaDex": {
+    "encontrado": true,
+    "id": "6b958848-c885-4735-9201-12ee77abcb3c",
+    "titulo": "SPY×FAMILY",
+    "clasificacion": "safe",
+    "estado": "ongoing",
+    "portada": true,
+    "sinopsis": true,
+    "sinopsisEs": true,
+    "largoEs": 297,
+    "puntaje": 9.26,
+    "tomosReferencia": 18,
+    "referenciaFija": false,
+    "tomosConPortada": 18,
+    "tomosConPortadaEs": 13,
+    "faltan": [],
+    "muestraDescargada": "3/3",
+    "ejemplo": "https://uploads.mangadex.org/covers/6b958848-c885-4735-9201-12ee77abcb3c/930499de-1241-41d5-a329-6f35f861720b.jpg.256.jpg"
+   }
+  },
+  {
+   "titulo": "Berserk",
+   "genero": "Fantasía oscura",
+   "mangaDex": {
+    "encontrado": true,
+    "id": "801513ba-a712-498c-8f57-cae55b38cc92",
+    "titulo": "Berserk",
+    "clasificacion": "erotica",
+    "estado": "ongoing",
+    "portada": true,
+    "sinopsis": true,
+    "sinopsisEs": true,
+    "largoEs": 528,
+    "puntaje": 9.69,
+    "tomosReferencia": 43,
+    "referenciaFija": false,
+    "tomosConPortada": 43,
+    "tomosConPortadaEs": 0,
+    "faltan": [],
+    "muestraDescargada": "3/3",
+    "ejemplo": "https://uploads.mangadex.org/covers/801513ba-a712-498c-8f57-cae55b38cc92/88b10820-0309-44c5-9a40-c799865ad968.jpg.256.jpg"
+   }
+  }
+ ],
+ "origen": [
+  {
+   "nombre": "Open Library, búsqueda",
+   "estado": 200,
+   "permiteOrigen": "*",
+   "tipo": "application/json",
+   "bytesDesdeOtraWeb": 1886,
+   "bytesDirecto": 1886,
+   "mismoContenido": true
+  },
+  {
+   "nombre": "Open Library, ficha",
+   "estado": 200,
+   "permiteOrigen": "*",
+   "tipo": "application/json",
+   "bytesDesdeOtraWeb": 295,
+   "bytesDirecto": 295,
+   "mismoContenido": true
+  },
+  {
+   "nombre": "Open Library, portada",
+   "estado": 200,
+   "permiteOrigen": "https://sebavillawolves-afk.github.io",
+   "tipo": "image/jpeg",
+   "bytesDesdeOtraWeb": 17914,
+   "bytesDirecto": 17914,
+   "mismoContenido": true
+  },
+  {
+   "nombre": "Google Books, búsqueda",
+   "estado": 429,
+   "permiteOrigen": "https://sebavillawolves-afk.github.io",
+   "tipo": "application/json; charset=UTF-8",
+   "bytesDesdeOtraWeb": 1306,
+   "bytesDirecto": 1306,
+   "mismoContenido": false
+  },
+  {
+   "nombre": "MangaDex, búsqueda",
+   "estado": 200,
+   "permiteOrigen": null,
+   "tipo": "application/json",
+   "bytesDesdeOtraWeb": 3978,
+   "bytesDirecto": 3978,
+   "mismoContenido": true
+  },
+  {
+   "nombre": "MangaDex, portada",
+   "estado": 200,
+   "permiteOrigen": "https://sebavillawolves-afk.github.io",
+   "tipo": "image/jpeg",
+   "bytesDesdeOtraWeb": 59480,
+   "bytesDirecto": 56745,
+   "mismoContenido": false
+  }
+ ],
+ "google": {
+  "consultas": 4,
+  "rechazadas": 4
+ },
+ "errores": [
+  {
+   "url": "https://www.googleapis.com/books/v1/volumes?q=intitle%3A%22Cien+a%C3%B1os+de+soledad%22+inauthor%3A%22M%C3%A1rquez%22&langRestrict=es&country=CL&maxResults=20&printType=books",
+   "estado": 429,
+   "detalle": "Quota exceeded for quota metric 'Queries' and limit 'Queries per day' of service 'books.googleapis.com' for consumer 'project_number:624717413613'."
+  },
+  {
+   "url": "https://www.googleapis.com/books/v1/volumes?q=intitle%3A%22La+casa+de+los+esp%C3%ADritus%22+inauthor%3A%22Allende%22&langRestrict=es&country=CL&maxResults=20&printType=books",
+   "estado": 429,
+   "detalle": "Quota exceeded for quota metric 'Queries' and limit 'Queries per day' of service 'books.googleapis.com' for consumer 'project_number:624717413613'."
+  },
+  {
+   "url": "https://www.googleapis.com/books/v1/volumes?q=intitle%3A%22Los+detectives+salvajes%22+inauthor%3A%22Bola%C3%B1o%22&langRestrict=es&country=CL&maxResults=20&printType=books",
+   "estado": 429,
+   "detalle": "Quota exceeded for quota metric 'Queries' and limit 'Queries per day' of service 'books.googleapis.com' for consumer 'project_number:624717413613'."
+  },
+  {
+   "url": "https://www.googleapis.com/books/v1/volumes?q=intitle%3A%22Poeta+chileno%22+inauthor%3A%22Zambra%22&langRestrict=es&country=CL&maxResults=20&printType=books",
+   "estado": 429,
+   "detalle": "Quota exceeded for quota metric 'Queries' and limit 'Queries per day' of service 'books.googleapis.com' for consumer 'project_number:624717413613'."
+  },
+  {
+   "url": "https://www.googleapis.com/books/v1/volumes?q=dune&maxResults=1",
+   "estado": 429,
+   "detalle": "{\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"Quota exceeded for quota metric 'Queries' and limit 'Queries per day' of service 'books.googleapis.com"
+  },
+  {
+   "url": "https://www.googleapis.com/books/v1/volumes?q=dune&maxResults=1",
+   "estado": 429,
+   "detalle": "{\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"Quota exceeded for quota metric 'Queries' and limit 'Queries per day' of service 'books.googleapis.com"
+  }
+ ]
+}
