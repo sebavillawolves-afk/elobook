@@ -49,6 +49,6 @@ async function propio(e) {
 self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET') return;
   const u = new URL(e.request.url);
-  if (u.hostname === 'covers.openlibrary.org') e.respondWith(portada(e));
+  if (u.hostname === 'covers.openlibrary.org' || /^is\d+-ssl\.mzstatic\.com$/.test(u.hostname)) e.respondWith(portada(e));
   else if (u.origin === location.origin && u.href.startsWith(self.registration.scope)) e.respondWith(propio(e));
 });

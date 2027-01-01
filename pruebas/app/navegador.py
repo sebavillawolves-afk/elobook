@@ -123,6 +123,7 @@ def simular(ctx, estado):
         u = urlparse(ruta.request.url); q = {k: v[0] for k, v in parse_qs(u.query).items()}; h = u.netloc
         estado['pedidos'].append(h + u.path)
         dar = lambda j, s=200: ruta.fulfill(status=s, body=json.dumps(j), headers={'Access-Control-Allow-Origin': '*', 'Content-Type': 'application/json'})
+        if 'mzstatic' in h: return ruta.fulfill(body=PIXEL, headers={'Access-Control-Allow-Origin': '*', 'Content-Type': 'image/png'})
         if h == 'covers.openlibrary.org':
             return ruta.fulfill(status=404) if '404' in u.path else ruta.fulfill(body=PIXEL, headers={'Access-Control-Allow-Origin': '*', 'Content-Type': 'image/png'})
         if estado.get('caidas'): return ruta.abort()
@@ -134,7 +135,7 @@ def simular(ctx, estado):
         if h == 'openlibrary.org' and estado.get('sinOL'): return ruta.abort()
         if h == 'itunes.apple.com':
             return dar({'results': [
-                {'trackName': 'El faro dormido', 'artistName': 'Ana Prado', 'trackViewUrl': 'https://books.apple.com/cl/book/id1', 'description': CONTRA},
+                {'trackName': 'El faro dormido', 'artistName': 'Ana Prado', 'trackViewUrl': 'https://books.apple.com/cl/book/id1', 'description': CONTRA, 'userRatingCount': 1000, 'averageUserRating': 4.5, 'artworkUrl100': 'https://is1-ssl.mzstatic.com/image/thumb/P1/v4/a.jpg/100x100bb.jpg'},
                 {'trackName': 'El far adormit', 'artistName': 'Ana Prado', 'trackViewUrl': 'https://books.apple.com/cl/book/id2', 'description': 'La Marina torna al poble.'}] if estado.get('apple') else []})
         if u.path == '/search/authors.json':
             return dar({'docs': [{'key': 'OL8A', 'name': 'Luis Prado', 'readinglog_count': 2, 'work_count': 3, 'top_work': 'Otro'}, {'key': 'OL7A', 'name': 'Ana Prado', 'readinglog_count': 90, 'work_count': 2, 'top_work': 'El faro dormido'}] if 'prado' in q['q'].lower() else []})
@@ -246,13 +247,14 @@ def probar_mejoras(nav, nombre, opciones):
     # Mantener apretada la portada guarda sin abrir la ficha, y la descarga queda hecha
     antes = p.url; apretar('.grande'); foto('apretada'); assert p.url == antes
     p.locator('dialog').get_by_role('button', name='Leyendo', exact=True).click(); p.wait_for_selector('.grande .estado-ya:text-is("Leyendo")')
-    esperar('''async () => { const b = await new Promise(r => { const q = indexedDB.open('elobook-cache'); q.onsuccess = () => r(q.result) }); return await new Promise(r => { const q = b.transaction('datos').objectStore('datos').get('ficha:ol-OL1W'); q.onsuccess = () => r(Boolean(q.result?.valor?.t && q.result.vence === null)) }) }''')
+    esperar('''async () => { const b = await new Promise(r => { const q = indexedDB.open('elobook-cache'); q.onsuccess = () => r(q.result) }); return await new Promise(r => { const q = b.transaction('datos').objectStore('datos').get('ficha2:ol-OL1W'); q.onsuccess = () => r(Boolean(q.result?.valor?.t && q.result.vence === null)) }) }''')
     esperar("async () => (await (await caches.open('elobook-portadas-guardadas')).keys()).length === 2")
     # Un toque normal sigue abriendo la ficha: texto de la editorial, justificado y sin traducir
-    estado['caidas'] = True; n = len([x for x in estado['pedidos'] if 'covers' not in x]); p.reload(); p.goto(URL + '#/libro/ol-OL1W'); p.wait_for_selector('text=Marina vuelve al pueblo')
-    t = p.locator('.libro-cuerpo').inner_text(); assert 'joya' not in t and 'Brillante' not in t and 'Ver en Apple Books' in t and '311' in t, t
+    estado['caidas'] = True; n = len([x for x in estado['pedidos'] if 'covers' not in x and 'mzstatic' not in x]); p.reload(); p.goto(URL + '#/libro/ol-OL1W'); p.wait_for_selector('text=Marina vuelve al pueblo')
+    t = p.locator('.libro-cuerpo').inner_text(); assert 'joya' not in t and 'Brillante' not in t and 'Ver en Apple Books' in t and '311' in t and '(4.000 lectores, Apple Books)' in t, t
+    assert 'mzstatic' in p.locator('.libro-tapa img').get_attribute('src')
     assert p.locator('.sinopsis').evaluate('e => getComputedStyle(e).textAlign') == 'justify' and veces('mymemory') == 0
-    assert len([x for x in estado['pedidos'] if 'covers' not in x]) == n, 'la ficha descargada volvió a pedir datos'
+    assert len([x for x in estado['pedidos'] if 'covers' not in x and 'mzstatic' not in x]) == n, 'la ficha descargada volvió a pedir datos'
     foto('contraportada'); estado['caidas'] = False
     p.locator('.autor a').click(); p.wait_for_selector('h1:text-is("Libros de Ana Prado")')
     p.goto(URL + '#/'); p.wait_for_selector('.ejemplar'); assert p.locator('.repisa').evaluate("e => getComputedStyle(e, '::before').display") == 'none'; foto('inicio-real')
@@ -262,10 +264,10 @@ def probar_mejoras(nav, nombre, opciones):
     # Con Open Library lenta, los títulos de Apple aparecen antes y se reemplazan; también se pueden abrir
     ctx = nav.new_context(locale='es-CL', service_workers='block', **opciones); estado = {'pedidos': [], 'apple': True, 'lenta': True}; simular(ctx, estado)
     p = ctx.new_page(); p.on('pageerror', lambda e: errores.append(str(e)))
-    p.goto(URL + '#/buscar/faro dormido'); p.wait_for_selector('#destacado:has-text("Completando portadas") .grande svg.portada'); foto('adelanto')
+    p.goto(URL + '#/buscar/faro dormido'); p.wait_for_selector('#destacado:has-text("Completando la lista") .grande img[src*=mzstatic]'); foto('adelanto')
     assert 'adormit' not in p.locator('.buscar').inner_text()
-    p.wait_for_selector('.grande img'); assert 'Completando' not in p.locator('.buscar').inner_text() and p.locator('.grande').count() == 1
-    p.goto(URL + '#/buscar/prado/autor'); p.wait_for_selector('#destacado:has-text("Completando portadas") .grande'); p.locator('.grande').click()
+    p.wait_for_selector('.grande em:has-text("320")'); assert 'mzstatic' in p.locator('.grande img').get_attribute('src') and p.locator('.grande').count() == 1
+    p.goto(URL + '#/buscar/prado/autor'); p.wait_for_selector('#destacado:has-text("Completando la lista") .grande'); p.locator('.grande').click()
     p.wait_for_url('**/libro/ol-OL1W'); p.wait_for_selector('text=Marina vuelve al pueblo')
     estado.update(sinOL=True, lenta=False); p.goto(URL + '#/buscar/ana prado faro'); p.wait_for_selector('#lista:has-text("Open Library no responde ahora")', timeout=60000); assert 'El faro dormido' in p.locator('.grande').inner_text()
     assert not errores, errores

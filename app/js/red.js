@@ -70,7 +70,7 @@ export async function recordar(clave, dias, calcular) {
 
 /* ---------- Turnos y consultas ---------- */
 // Tiempo mínimo entre consultas a cada fuente. Open Library admite 1 por segundo.
-const PAUSAS = { 'openlibrary.org': 1050, 'es.wikipedia.org': 120, 'www.wikidata.org': 120, 'api.mymemory.translated.net': 350, 'itunes.apple.com': 600 };
+const PAUSAS = { 'openlibrary.org': 1050, 'es.wikipedia.org': 120, 'www.wikidata.org': 120, 'api.mymemory.translated.net': 350, 'itunes.apple.com': 300 };
 const ultima = {};
 const dormir = (ms) => new Promise((r) => setTimeout(r, ms));
 async function turno(host) {

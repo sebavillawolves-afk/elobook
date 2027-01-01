@@ -9,3 +9,16 @@ Prueba del 1 de enero de 2027 con 20 libros, desde la app publicada (`probar.py`
 | Google Books sin clave | Rechaza las consultas (error 429) |
 
 Recorrido completo de la app con las fuentes reales: `app.py`.
+
+# Cantidad de votos
+
+17 libros, `puntajes.py`. Ejemplos de votos:
+
+| Libro | Open Library | Apple, mejor tienda en español | Apple Estados Unidos |
+|---|---|---|---|
+| Alas de sangre | 132 | 797 | 24.736 |
+| La paciente silenciosa | 233 | 1.319 | 27.646 |
+| La asistenta | 1 | 1.142 | No está |
+| El infinito en un junco | 9 | 275 | 14 |
+
+Apple entrega el promedio redondeado a medias estrellas; por eso muchos libros quedan cerca de 4,5.
