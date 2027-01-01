@@ -44,6 +44,15 @@ test('un parecido bajo no alcanza para sugerir', () => {
   assert.ok(T.parecido('cein años de soleda', 'Cien años de soledad') > 0.8);
 });
 
+test('distingue un resultado de algo solo parecido, y prueba faltas frecuentes', () => {
+  assert.ok(T.contiene('poeta chileno', 'Poetas chilenos contemporáneos'));
+  assert.ok(T.contiene('tokio blues murakami', 'Tokio Blues 村上春樹 Haruki Murakami'));
+  assert.ok(!T.contiene('sapines', 'Sapins de Noël'));
+  assert.ok(!T.contiene('la caza de los espiritus', 'La casa de los espíritus Isabel Allende'));
+  assert.ok(T.variantes('alejandro sambra').includes('alejandro zambra'));
+  assert.ok(T.variantes('abitos atomicos').includes('habitos atomicos'));
+});
+
 test('une fichas repetidas, conserva la más editada y rescata la portada', () => {
   const r = sinDuplicados([libro({ id: 'ol-OL2W', ediciones: 1, lectores: 0 }), libro({ ediciones: 156, portada: null }), libro({ id: 'ol-OL3W', titulo: 'Dune', autor: 'Otro Autor', _autores: ['Otro Autor'], _claves: ['OL9A'] }), libro({ id: 'ol-OL4W', titulo: 'Hijos de Dune' })]);
   assert.deepEqual(r.map((l) => l.id).sort(), ['ol-OL1W', 'ol-OL3W', 'ol-OL4W']);

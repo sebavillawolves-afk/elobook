@@ -79,7 +79,7 @@ async function turno(host) {
 export class ErrorDeFuente extends Error {
   constructor(mensaje, estado = 0) { super(mensaje); this.estado = estado; }
 }
-export async function pedirJSON(url, { intentos = 2, espera = 20000 } = {}) {
+export async function pedirJSON(url, { intentos = 2, espera = 15000 } = {}) {
   const { host } = new URL(url);
   let error;
   for (let i = 0; i < intentos; i++) {

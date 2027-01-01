@@ -1,7 +1,7 @@
 // Libros de Open Library: búsqueda, ficha y autores, ya ordenados y sin duplicados.
 // Cada libro sale con la misma forma que usa el resto de la app (ver revisarFicha en biblioteca.js).
 
-import { cobertura, esLatino, generosDe, idiomaDe, limpiarSinopsis, limpiarTitulo, norm, parecido, recortar } from './texto.js';
+import { cobertura, contiene, esLatino, generosDe, idiomaDe, limpiarSinopsis, limpiarTitulo, norm, parecido, recortar } from './texto.js';
 import { leerCache, pedirJSON, recordar } from './red.js';
 
 const OL = 'https://openlibrary.org';
@@ -43,7 +43,9 @@ function libroDe(d, escrito = '') {
   const enEspanol = e?.language?.includes('spa');
   const obra = limpiarTitulo(d.title);
   const edicion = limpiarTitulo(e?.title);
-  const usarEdicion = edicion && (enEspanol || !esLatino(obra) || (escrito && parecido(edicion, escrito) > parecido(obra, escrito)));
+  // Hay ediciones marcadas en español con el título en inglés.
+  const ajena = idiomaDe(edicion) === 'en' && idiomaDe(obra) !== 'en';
+  const usarEdicion = edicion && !ajena && (enEspanol || !esLatino(obra) || (escrito && parecido(edicion, escrito) > parecido(obra, escrito)));
   const votos = d.ratings_count > 0 && d.ratings_average >= 1;
   return {
     id: idDe(d.key), tipo: 'libro', titulo: (usarEdicion ? edicion : obra) || 'Sin título',
@@ -53,8 +55,8 @@ function libroDe(d, escrito = '') {
     puntaje: votos ? Math.min(5, d.ratings_average) : null, lectores: votos ? d.ratings_count : 0,
     paginas: d.number_of_pages_median ?? null, anio: d.first_publish_year ?? null,
     editorial: (usarEdicion && e.publisher?.[0]) || null, generos: generosDe(d.subject), fuente: 'Open Library',
-    ediciones: d.edition_count ?? 1,
-    _autores: d.author_name ?? [], _claves: d.author_key ?? [], _otros: d.author_alternative_name ?? [], _espanol: Boolean(enEspanol),
+    ediciones: d.edition_count ?? 1, espanol: Boolean(enEspanol),
+    _autores: d.author_name ?? [], _claves: d.author_key ?? [], _otros: d.author_alternative_name ?? [],
   };
 }
 const popular = (l) => Math.log10(1 + l.ediciones + l.lectores);
@@ -78,7 +80,8 @@ export function sinDuplicados(libros) {
 }
 
 // Cuánto responde un libro a lo escrito: palabras que aparecen, parecido del título y popularidad.
-export const calce = (l, escrito) => cobertura(escrito, [l.titulo, l.original, ...l._autores, ...l._otros].join(' '));
+const todo = (l) => [l.titulo, l.original, ...l._autores, ...l._otros].join(' ');
+export const calce = (l, escrito) => cobertura(escrito, todo(l));
 export function ordenar(libros, escrito) {
   const nota = (l) => 2 * calce(l, escrito) + Math.max(parecido(l.titulo, escrito), l.original ? parecido(l.original, escrito) : 0) + 0.35 * popular(l) + (l.portada ? 0.15 : 0);
   return libros.map((l) => [nota(l), l]).sort((a, b) => b[0] - a[0]).map(([, l]) => l);
@@ -87,14 +90,14 @@ export function ordenar(libros, escrito) {
 async function terminar(libros) {
   const extranos = libros.filter((l) => !esLatino(l.autor));
   const nombres = await nombresEnEspanol([...new Set(extranos.map((l) => l.autorId).filter(Boolean))]);
-  return libros.map(({ _autores, _claves, _otros, _espanol, ...l }) => (esLatino(l.autor) ? l : { ...l, autor: nombres[l.autorId] || alternativo(_otros) || l.autor }));
+  return libros.map(({ _autores, _claves, _otros, ...l }) => (esLatino(l.autor) ? l : { ...l, autor: nombres[l.autorId] || alternativo(_otros) || l.autor }));
 }
 const consultar = async (parametros) => (await pedirJSON(`${OL}/search.json?${new URLSearchParams({ fields: CAMPOS, lang: 'es', ...parametros })}`)).docs ?? [];
 // Los signos que Open Library lee como instrucciones se quitan.
 const limpia = (q) => q.replace(/[^\p{L}\p{N}\s'-]/gu, ' ').replace(/\b(AND|OR|NOT)\b/g, (x) => x.toLowerCase()).replace(/(^|\s)-+/g, ' ').replace(/\s+/g, ' ').trim();
 
 /* ---------- Lo que usa la app ---------- */
-// Devuelve { buenos, dudosos }: los dudosos no contienen todo lo que se escribió.
+// Devuelve { buenos, dudosos }: los dudosos no contienen todo lo que se escribió; "calce" dice cuánto se acercan.
 export const buscarLibros = (escrito) => recordar(`ol:buscar:${norm(escrito)}`, 7, async () => {
   const q = limpia(escrito);
   if (!q) return { buenos: [], dudosos: [] };
@@ -102,9 +105,9 @@ export const buscarLibros = (escrito) => recordar(`ol:buscar:${norm(escrito)}`, 
   const libros = (await consultar({ q: /^(\d{13}|\d{9}[\dXx])$/.test(isbn) ? `isbn:${isbn}` : q, limit: 40 })).map((d) => libroDe(d, escrito));
   const lista = ordenar(sinDuplicados(libros), escrito);
   const esIsbn = /^\d{9,13}[Xx]?$/.test(isbn);
-  const vale = (l) => esIsbn || calce(l, escrito) >= 0.85;
+  const vale = (l) => esIsbn || contiene(escrito, todo(l));
   const buenos = await terminar(lista.filter(vale).slice(0, 20));
-  return { buenos, dudosos: await terminar(lista.filter((l) => !vale(l)).slice(0, 5)) };
+  return { buenos, dudosos: await terminar(lista.filter((l) => !vale(l)).slice(0, 5).map((l) => ({ ...l, calce: calce(l, escrito) }))) };
 });
 
 export const libroPorId = (id) => recordar(`ol:libro:${id}`, 30, async () => {
@@ -115,7 +118,7 @@ export const libroPorId = (id) => recordar(`ol:libro:${id}`, 30, async () => {
 export const obrasDeAutor = (clave) => recordar(`ol:obras:${clave}`, 30, async () => {
   const libros = (await consultar({ q: `author_key:${clave}`, sort: 'editions', limit: 100 })).map((d) => libroDe(d));
   // Primero lo que existe en español y es más leído.
-  const nota = (l) => popular(l) + (l._espanol ? 0.6 : 0) + (l.portada ? 0.3 : 0);
+  const nota = (l) => popular(l) + (l.espanol ? 0.6 : 0) + (l.portada ? 0.3 : 0);
   return terminar(sinDuplicados(libros).sort((a, b) => nota(b) - nota(a)).slice(0, 60));
 });
 

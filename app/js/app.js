@@ -468,10 +468,10 @@ async function buscarAhora(texto) {
   const nuevos = (libros) => { ver(libros); return libros.filter((l) => !ya.has(l.id)).map((l) => ({ t: catalogo.get(l.id) })); };
   b.items = [...mios, ...nuevos(r.libros)];
   b.falla = r.falla;
-  if (b.items.length) { b.fase = 'listo'; pintar(); return; }
+  if (b.items.length || b.falla) { b.fase = 'listo'; pintar(); return; }
   b.fase = 'corrigiendo';
   pintar();
-  const q = await quizas(texto).catch(() => null);
+  const q = await quizas(texto, r.dudosos).catch(() => null);
   if (q) {
     ver([q.libro, ...q.otros]);
     Object.assign(b, { fase: 'quizas', autor: q.autor, items: [q.libro, ...q.otros].map((l) => ({ t: catalogo.get(l.id) })) });

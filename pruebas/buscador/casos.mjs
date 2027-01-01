@@ -22,7 +22,7 @@ for (const c of casos) {
     const r = await buscar(texto);
     const pos = r.libros.findIndex((l) => acierta(c, l)) + 1;
     const x = { texto, resultados: r.libros.length, posicion: pos, falla: r.falla, primero: r.libros[0] && `${r.libros[0].titulo} | ${r.libros[0].autor} | ${r.libros[0].lectores}` };
-    if (!r.libros.length) { const q = await quizas(texto); x.quizas = q ? `${q.libro.titulo} | ${q.libro.autor}` : null; x.bien = acierta(c, q?.libro); } else x.bien = pos > 0 && pos <= 5;
+    if (!r.libros.length) { const q = r.falla ? null : await quizas(texto, r.dudosos); x.quizas = q ? `${q.libro.titulo} | ${q.libro.autor}` : null; x.bien = acierta(c, q?.libro); } else x.bien = pos > 0 && pos <= 5;
     x.ms = Date.now() - t;
     return x;
   };

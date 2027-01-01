@@ -1,7 +1,7 @@
 // Cómo se busca: sugerencias mientras se escribe, resultados y "Quizás quisiste decir".
 // Combina lo propio (biblioteca y catálogo de mangas), Wikipedia en español y Open Library.
 
-import { cobertura, empiezaCon, norm, palabras, parecido } from './texto.js';
+import { cobertura, empiezaCon, norm, palabras, parecido, variantes } from './texto.js';
 import { pedirJSON, recordar } from './red.js';
 import { buscarAutor, buscarLibros, libroPorId, obrasDeAutor } from './openlibrary.js';
 
@@ -43,11 +43,25 @@ export const sugerencias = (escrito) => recordar(`wiki:${norm(escrito)}`, 7, () 
 // Busca en el texto de los artículos tolerando errores en cada palabra.
 const articulos = (escrito) => recordar(`wiki:texto:${norm(escrito)}`, 7, () => wikipedia({ generator: 'search', gsrsearch: palabras(escrito).map((p) => (p.length >= 4 ? `${p}~` : p)).join(' '), gsrlimit: 20 }));
 
+// Corrección ortográfica de Wikipedia, o null. "yuval harari sapines" -> "yuval harari sapiens"
+const correccion = (escrito) => recordar(`wiki:corregir:${norm(escrito)}`, 7, async () => {
+  const j = await pedirJSON(`https://es.wikipedia.org/w/api.php?${new URLSearchParams({ action: 'query', list: 'search', srsearch: norm(escrito), srlimit: 1, srinfo: 'suggestion', srprop: '', format: 'json', origin: '*' })}`, { espera: 8000 });
+  return j?.query?.searchinfo?.suggestion ?? null;
+});
+
 // Número de Open Library anotado en Wikidata: lleva a la ficha correcta sin adivinar.
 const numeroOL = (wikidata) => recordar(`wd:${wikidata}`, 90, async () => {
   const j = await pedirJSON(`https://www.wikidata.org/w/api.php?${new URLSearchParams({ action: 'wbgetclaims', entity: wikidata, property: 'P648', format: 'json', origin: '*' })}`, { espera: 8000 });
   return (j?.claims?.P648 ?? []).map((c) => c.mainsnak?.datavalue?.value).filter((v) => typeof v === 'string');
 });
+
+// Algunas obras tienen su ficha principal aparte ("Crimen y castigo"): si esta casi no tiene
+// lectores, busca entre las del autor una con el mismo título y más leída.
+async function masLeido(l) {
+  if (l.lectores >= 10 || !l.autorId) return l;
+  const obras = await obrasDeAutor(l.autorId).catch(() => []);
+  return obras.find((o) => norm(o.titulo) === norm(l.titulo) && o.lectores > l.lectores) ?? l;
+}
 
 // Del artículo al libro de Open Library, o null.
 export async function libroDeArticulo(a) {
@@ -55,11 +69,13 @@ export async function libroDeArticulo(a) {
   const clave = numeros.find((n) => /^OL\d+W$/.test(n));
   if (clave) {
     const l = await libroPorId(`ol-${clave}`);
-    if (l) return l;
+    // Sin edición en español en Open Library, vale el título en español de Wikipedia.
+    if (l) return masLeido(l.espanol || norm(l.titulo) === norm(a.titulo) ? l : { ...l, titulo: a.titulo, original: l.original ?? l.titulo });
   }
   const { buenos } = await buscarLibros(a.titulo);
   const autor = a.nota.match(/ (?:de|del|por) (?:la |el )?(?:escritora? |autora? )?(?:\p{Ll}+ )?(\p{Lu}.*)$/u)?.[1];
-  return buenos.find((l) => parecido(l.titulo, a.titulo) >= 0.85 && (!autor || cobertura(l.autor, autor) >= 0.6)) ?? null;
+  const igual = (l) => parecido(l.titulo, a.titulo) >= 0.85 || (a.titulo.length > 5 && norm(a.titulo).startsWith(`${norm(l.titulo)} `));
+  return buenos.find((l) => igual(l) && (!autor || cobertura(l.autor, autor) >= 0.6)) ?? null;
 }
 export async function claveDeAutor({ titulo, wikidata }) {
   const numeros = wikidata ? await numeroOL(wikidata).catch(() => []) : [];
@@ -105,18 +121,24 @@ const parecidoAutor = (escrito, nombre) => {
 };
 const parecidoTitulo = (l, escrito) => Math.max(parecido(l.titulo, escrito), l.original ? parecido(l.original, escrito) : 0);
 
+// dudosos: lo que trajo la búsqueda sin calzar del todo.
 // Devuelve { libro, otros, autor } o null si nada se parece lo suficiente.
-export async function quizas(escrito) {
+export async function quizas(escrito, dudosos = []) {
   const proponer = async (libro) => {
     const otros = libro.autorId ? await obrasDeAutor(libro.autorId).catch(() => []) : [];
     return { libro, autor: libro.autor, otros: otros.filter((l) => l.id !== libro.id && norm(l.titulo) !== norm(libro.titulo)).slice(0, 5) };
   };
   const intentar = async (hacer) => { try { return await hacer(); } catch { return null; } };
 
+  // 0. Un resultado conocido que difiere en pocas letras.
+  const cercano = dudosos.find((l) => l.calce >= 0.85 && l.lectores >= 5 && cobertura(l.titulo, escrito) >= 0.8);
+  if (cercano) return proponer(cercano);
+
   // 1. El título con errores, corregido por Wikipedia.
   // 2. Autor y título juntos: la descripción del artículo suele nombrar al autor.
   for (const [lista, minimo] of [
     [() => sugerencias(escrito), (a) => parecido(a.titulo, escrito) >= 0.68],
+    [async () => (await Promise.all(variantes(escrito).map((v) => sugerencias(v).catch(() => [])))).flat(), (a) => parecido(a.titulo, escrito) >= 0.75],
     [() => articulos(escrito), (a) => cobertura(escrito, `${a.titulo} ${a.nota}`) >= 0.72 && cobertura(a.titulo, escrito) >= 0.6],
   ]) {
     const nota = (a) => cobertura(escrito, `${a.titulo} ${a.nota}`) + cobertura(a.titulo, escrito);
@@ -126,9 +148,16 @@ export async function quizas(escrito) {
       if (libro) return proponer(libro);
     }
   }
-  // 3. Reconocer al autor y buscar entre sus obras el título más parecido.
+  // 3. Lo escrito, con la ortografía corregida.
+  const corregido = await intentar(() => correccion(escrito));
+  if (corregido && parecido(corregido, escrito) >= 0.7) {
+    const libro = (await intentar(() => buscarLibros(corregido)))?.buenos.find((l) => l.lectores >= 5);
+    if (libro) return proponer(libro);
+  }
+  // 4. Reconocer al autor y buscar entre sus obras el título más parecido.
   const autores = new Map();
-  const listas = await Promise.all(divisiones(escrito).map(async ([autor, titulo]) => [autor, titulo, (await intentar(() => sugerencias(autor))) ?? []]));
+  const partes = divisiones(escrito).flatMap(([autor, titulo]) => [[autor, autor, titulo], ...(autor.includes(' ') ? variantes(autor).slice(0, 2).map((v) => [v, autor, titulo]) : [])]);
+  const listas = await Promise.all(partes.map(async ([consulta, autor, titulo]) => [autor, titulo, (await intentar(() => sugerencias(consulta))) ?? []]));
   for (const [autor, titulo, lista] of listas) {
     for (const a of lista.filter((x) => x.tipo === 'autor')) {
       const s = parecidoAutor(autor, a.titulo);

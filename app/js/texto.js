@@ -38,6 +38,26 @@ export function cobertura(escrito, texto) {
   }
   return suma / mias.length;
 }
+// Lo mismo, sin perdonar errores: solo acepta plurales y terminaciones.
+export function contiene(escrito, texto) {
+  const suyas = norm(texto).split(' ');
+  const mias = palabras(escrito);
+  const igual = (p, x) => p === x || (Math.min(p.length, x.length) >= 4 && Math.abs(p.length - x.length) <= 2 && (p.startsWith(x) || x.startsWith(p)));
+  const n = mias.filter((p) => suyas.some((x) => igual(p, x))).length;
+  return n === mias.length || (mias.length >= 5 && n >= mias.length - 1);
+}
+// Faltas de ortografía frecuentes en español: h muda, s por z o c, b por v, y por ll.
+// Devuelve lo escrito con un solo cambio cada vez.
+export function variantes(escrito) {
+  const p = norm(escrito).split(' ').filter(Boolean);
+  const r = new Set();
+  p.forEach((w, i) => {
+    if (w.length < 4) return;
+    const otras = [/^[aeiou]/.test(w) && `h${w}`, w[0] === 'h' && w.slice(1), w[0] === 's' && `z${w.slice(1)}`, w[0] === 's' && /^s[ei]/.test(w) && `c${w.slice(1)}`, /^[zc]/.test(w) && /^(z|c[ei])/.test(w) && `s${w.slice(1)}`, w[0] === 'b' && `v${w.slice(1)}`, w[0] === 'v' && `b${w.slice(1)}`, w[0] === 'y' && `ll${w.slice(1)}`];
+    for (const o of otras) if (o) r.add([...p.slice(0, i), o, ...p.slice(i + 1)].join(' '));
+  });
+  return [...r].slice(0, 6);
+}
 // Mientras se escribe: cada palabra debe ser el comienzo de alguna del texto.
 export function empiezaCon(escrito, texto) {
   const suyas = norm(texto).split(' ');
