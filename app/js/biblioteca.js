@@ -4,9 +4,10 @@
 // Las fichas son los datos básicos de cada título real guardado, para verlo sin conexión
 // y llevarlo en el respaldo. Los títulos de ejemplo no la necesitan.
 // La clave es el id del libro, o "idSerie#3" para el tomo 3 de una serie.
-// Una lectura es { estado, fecha, actualizado }:
+// Una lectura es { estado, fecha, compra, actualizado }:
 //   estado       leyendo | porleer | leido | abandonado
 //   fecha        "AAAA-MM-DD" de término; solo en los leídos, o null si no se recuerda
+//   compra       comprado | porcomprar, o null si no se indicó; no depende del estado
 //   actualizado  momento del último cambio, en milisegundos
 
 export const VERSION = 1;
@@ -19,6 +20,10 @@ export const ESTADOS = [
 ];
 const IDS = new Set(ESTADOS.map((e) => e.id));
 export const nombreEstado = (id) => ESTADOS.find((e) => e.id === id)?.uno ?? 'Guardar';
+
+export const COMPRAS = [{ id: 'comprado', nombre: 'Comprado' }, { id: 'porcomprar', nombre: 'Por comprar' }];
+const compraValida = (c) => (COMPRAS.some((x) => x.id === c) ? c : null);
+export const nombreCompra = (id) => COMPRAS.find((c) => c.id === id)?.nombre ?? '';
 
 export const bibliotecaVacia = () => ({ version: VERSION, lecturas: {}, fichas: {} });
 
@@ -41,14 +46,20 @@ export function fechaValida(texto) {
   return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === texto && texto >= '1900-01-01';
 }
 
-export function crearLectura(estado, { fecha, ahora = new Date() } = {}) {
+export function crearLectura(estado, { fecha, compra = null, ahora = new Date() } = {}) {
   if (!IDS.has(estado)) throw new Error(`Estado desconocido: ${estado}`);
   let termino = null;
   if (estado === 'leido') {
     termino = fecha === undefined ? hoy(ahora) : fecha;
     if (termino !== null && !fechaValida(termino)) throw new Error('La fecha no es válida');
   }
-  return { estado, fecha: termino, actualizado: ahora.getTime() };
+  return { estado, fecha: termino, compra: compraValida(compra), actualizado: ahora.getTime() };
+}
+
+// Cambia solo la compra. Elegir la opción ya marcada la quita. Un título sin guardar entra en Por leer.
+export function cambiarCompra(lectura, compra, ahora = new Date()) {
+  if (!lectura) return crearLectura('porleer', { compra, ahora });
+  return { ...lectura, compra: lectura.compra === compra ? null : compraValida(compra), actualizado: ahora.getTime() };
 }
 
 // Los cambios son { [clave]: lectura, o null para quitarla }.
@@ -79,7 +90,7 @@ export function cambiosPorRango(biblioteca, serie, desde, hasta, opciones = {}) 
   for (let n = a; n <= b; n++) {
     const clave = claveDe(serie.id, n);
     if (biblioteca.lecturas[clave]?.estado === 'leido') yaLeidos++;
-    else cambios[clave] = crearLectura('leido', opciones);
+    else cambios[clave] = crearLectura('leido', { ...opciones, compra: biblioteca.lecturas[clave]?.compra });
   }
   return { cambios, yaLeidos, desde: a, hasta: b };
 }
@@ -180,6 +191,7 @@ export function revisarBiblioteca(datos, catalogo) {
     biblioteca.lecturas[clave] = {
       estado: l.estado,
       fecha: l.estado === 'leido' ? l.fecha : null,
+      compra: compraValida(l.compra),
       actualizado: Number.isFinite(l.actualizado) ? l.actualizado : 0,
     };
     const { tituloId } = partesDe(clave);

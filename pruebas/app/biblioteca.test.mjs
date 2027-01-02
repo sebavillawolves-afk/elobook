@@ -143,3 +143,18 @@ test('todas las portadas se dibujan y los textos se leen sobre el fondo teñido'
     for (const c of ['#17211E', '#3C4643']) assert.ok(contraste(fondoDe(t), c) >= 4.5, `${t.id} ${c}`);
   }
 });
+
+test('la compra no depende del estado, se conserva y viaja en el respaldo', () => {
+  const nueva = B.cambiarCompra(undefined, 'porcomprar');
+  assert.deepEqual([nueva.estado, nueva.compra], ['porleer', 'porcomprar']);
+  const leida = B.crearLectura('leido', { fecha: '2026-06-28', compra: 'porcomprar' });
+  const comprada = B.cambiarCompra(leida, 'comprado');
+  assert.deepEqual([comprada.estado, comprada.fecha, comprada.compra], ['leido', '2026-06-28', 'comprado']);
+  assert.equal(B.cambiarCompra(comprada, 'comprado').compra, null);
+  const b = con({ 'ej-kuro#1': nueva, 'ej-pan': comprada });
+  assert.equal(B.cambiosPorRango(b, KURO, 1, 2).cambios['ej-kuro#1'].compra, 'porcomprar');
+  assert.deepEqual(B.leerRespaldo(B.crearRespaldo(b), CATALOGO).biblioteca, b);
+  const viejo = B.revisarBiblioteca({ version: 1, lecturas: { 'ej-pan': { estado: 'porleer', fecha: null, actualizado: 1 }, 'ej-pez': { estado: 'porleer', compra: 'x' } } }, CATALOGO);
+  assert.equal(viejo.omitidas, 0);
+  assert.ok(Object.values(viejo.biblioteca.lecturas).every((l) => l.compra === null));
+});

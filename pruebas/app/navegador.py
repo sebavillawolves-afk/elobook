@@ -55,7 +55,22 @@ def probar(nav, nombre, opciones):
     p.fill('dialog input[type=date]', '2026-06-28')
     p.get_by_role('button', name='Guardar fecha').click()
     p.wait_for_selector('text=Terminado el 28 de junio de 2026'); p.wait_for_timeout(100)
+    # Compra: se marca aparte, sobrevive al cambio de estado y de fecha, y se ve en la biblioteca sin línea negra
+    compra = lambda n: p.locator('.compra').get_by_role('button', name=n, exact=True)
+    compra('Por comprar').click(); p.wait_for_selector('.compra [aria-pressed=true]:text-is("Por comprar")')
+    assert 'Terminado el 28 de junio de 2026' in p.locator('.bajo-estado').inner_text()
+    p.get_by_role('button', name='Abandonado', exact=True).click(); p.wait_for_selector('.estados [aria-pressed=true]:text-is("Abandonado")')
+    p.get_by_role('button', name='Leído', exact=True).click(); p.wait_for_selector('.estados [aria-pressed=true]:text-is("Leído")')
+    compra('Comprado').click(); p.wait_for_selector('.compra [aria-pressed=true]:text-is("Comprado")')
     foto('libro'); sin_desborde()
+    p.goto(URL + '#/biblioteca/leido'); p.wait_for_selector('.pie small:text-is("Comprado")'); foto('compra')
+    assert p.evaluate("getComputedStyle(document.querySelector('.repisa'), '::before').display") == 'none'
+    p.reload(); p.wait_for_selector('.pie small:text-is("Comprado")')
+    filtrar = lambda n: p.locator('.filtro-compra button', has_text=n).click()
+    filtrar('Por comprar'); p.wait_for_selector('h2:text-is("No hay nada por comprar en esta sección")'); foto('filtro-vacio')
+    filtrar('Comprados'); p.wait_for_selector('.filtro-compra [aria-pressed=true]:has-text("Comprados 1")')
+    assert p.locator('.ejemplar').count() == 1; sin_desborde()
+    filtrar('Todos'); p.wait_for_selector('.filtro-compra [aria-pressed=true]:has-text("Todos 1")')
     assert totales(p) == [0, 0, 1, 0]
 
     # Serie: uno a uno, por rango y deshacer

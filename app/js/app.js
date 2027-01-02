@@ -1,4 +1,4 @@
-import { ESTADOS, nombreEstado, claveDe, partesDe, hoy, fechaValida, crearLectura, cambiosPorRango, totales, resumenSerie, listarSeccion, crearRespaldo, leerRespaldo, revisarFicha, bibliotecaVacia } from './biblioteca.js';
+import { ESTADOS, COMPRAS, nombreEstado, nombreCompra, cambiarCompra, claveDe, partesDe, hoy, fechaValida, crearLectura, cambiosPorRango, totales, resumenSerie, listarSeccion, crearRespaldo, leerRespaldo, revisarFicha, bibliotecaVacia } from './biblioteca.js';
 import { crearAlmacen } from './almacen.js';
 import { TITULOS, CATALOGO, MUESTRA } from './catalogo.js';
 import { portada, fondoDe, colorDePortada, esc } from './portadas.js';
@@ -17,6 +17,7 @@ const ventana = $('#ventana');
 let almacen;
 let biblioteca = bibliotecaVacia();
 let orden = 'fecha';
+let filtroCompra = ''; // '', comprado o porcomprar; se mantiene al cambiar de sección
 // Títulos reales: lo visto en esta visita (vistos), la ficha completa (detalles) y lo guardado.
 const vistos = new Map();
 const detalles = new Map();
@@ -114,9 +115,13 @@ const VACIOS = {
 function verBiblioteca(estado) {
   const t = totales(biblioteca);
   const botones = ESTADOS.map((e) => `<a href="#/biblioteca/${e.id}" data-foco="sec-${e.id}" ${e.id === estado ? 'aria-current="page"' : ''}><b>${miles(t[e.id])}</b><span>${e.seccion}</span></a>`).join('');
-  const lista = listarSeccion(biblioteca, catalogo, estado, orden);
+  const todas = listarSeccion(biblioteca, catalogo, estado, orden);
+  const lista = filtroCompra ? todas.filter((x) => x.lectura.compra === filtroCompra) : todas;
+  const filtro = [['', 'Todos'], ['comprado', 'Comprados'], ['porcomprar', 'Por comprar']].map(([id, nombre]) => `<button type="button" data-accion="filtro-compra" data-compra="${id}" data-foco="filtro-${id}" aria-pressed="${filtroCompra === id}">${nombre} <span>${miles(id ? todas.filter((x) => x.lectura.compra === id).length : todas.length)}</span></button>`).join('');
   let cuerpo;
-  if (!lista.length) {
+  if (todas.length && !lista.length) {
+    cuerpo = `<div class="vacio"><h2>${filtroCompra === 'comprado' ? 'No hay comprados en esta sección' : 'No hay nada por comprar en esta sección'}</h2><p>Mantén apretada una portada, o abre su ficha, para indicar si lo compraste o está por comprar.</p><button class="boton" type="button" data-accion="filtro-compra" data-compra="">Ver todos</button></div>`;
+  } else if (!lista.length) {
     cuerpo = `<div class="vacio"><h2>${VACIOS[estado][0]}</h2><p>${VACIOS[estado][1]}</p><a class="boton" href="#/buscar">Buscar un libro</a></div>`;
   } else {
     const grupos = new Map();
@@ -129,13 +134,14 @@ function verBiblioteca(estado) {
     const nombres = [...grupos.keys()];
     const primero = nombres[0] ? `<h2>${nombres[0]}</h2>` : `<span>${orden === 'titulo' ? 'Por título' : 'Más recientes'}</span>`;
     cuerpo = `<div class="orden">${primero}<button class="boton-texto" type="button" data-accion="orden" data-foco="orden">${orden === 'fecha' ? 'Ordenar por título' : 'Ordenar por fecha'}</button></div>`
-      + nombres.map((g, i) => `<div class="grupo">${i ? `<h2 class="anio">${g}</h2>` : ''}${repisas(grupos.get(g).map((x) => ejemplar(x.titulo, x.tomo, puntaje(x.titulo) + (estado === 'leido' ? `<small>${x.lectura.fecha ? diaMes(x.lectura.fecha) : 'Sin fecha'}</small>` : ''), { conTitulo })), columnas(5))}</div>`).join('');
+      + nombres.map((g, i) => `<div class="grupo">${i ? `<h2 class="anio">${g}</h2>` : ''}${repisas(grupos.get(g).map((x) => ejemplar(x.titulo, x.tomo, puntaje(x.titulo) + (estado === 'leido' ? `<small>${x.lectura.fecha ? diaMes(x.lectura.fecha) : 'Sin fecha'}</small>` : '') + (x.lectura.compra ? `<small>${nombreCompra(x.lectura.compra)}</small>` : ''), { conTitulo })), columnas(5))}</div>`).join('');
   }
-  return `<h1 class="titulo-pantalla">Mi biblioteca</h1><nav class="secciones" aria-label="Secciones">${botones}</nav>${cuerpo}
+  return `<h1 class="titulo-pantalla">Mi biblioteca</h1><nav class="secciones" aria-label="Secciones">${botones}</nav>${todas.length ? `<div class="filtro-compra" role="group" aria-label="Filtrar por compra">${filtro}</div>` : ''}${cuerpo}
     <div class="al-pie"><p class="nota">Cada libro y cada tomo de manga suma 1. El puntaje es el promedio de los lectores de Apple Books o, si tiene pocos votos ahí, de Open Library; en los mangas, es el de la serie. En los títulos de ejemplo es ficticio.</p><a class="boton-texto" href="#/respaldo">Exportar o importar respaldo</a></div>`;
 }
 
 const botonesEstado = (clave, actual) => `<div class="estados" role="group" aria-label="Estado">${ESTADOS.map((e) => `<button type="button" data-accion="estado" data-clave="${esc(clave)}" data-estado="${e.id}" data-foco="est-${e.id}" aria-pressed="${actual === e.id}">${e.uno}</button>`).join('')}</div>`;
+const botonesCompra = (clave, actual) => `<div class="compra" role="group" aria-label="Compra">${COMPRAS.map((c) => `<button type="button" data-accion="compra" data-clave="${esc(clave)}" data-compra="${c.id}" data-foco="com-${c.id}" aria-pressed="${actual === c.id}">${c.nombre}</button>`).join('')}</div>`;
 
 function bajoEstado(clave, l) {
   if (!l) return '<p class="nota">Al marcarlo como leído se guarda la fecha de hoy. Puedes cambiarla.</p>';
@@ -175,7 +181,7 @@ function verLibro(t) {
   if (t.original) datos.unshift(['Título original', t.original]);
   return `<article class="ficha"><div class="libro-arriba"><div class="libro-tapa" data-fondo="${esc(t.id)}" style="background:${fondoDe(t)}">${volver}<div class="sostiene">${portada(t, null, { decorativa: true, grande: true })}</div></div>
     <div class="libro-cuerpo"><h1>${esc(t.titulo)}</h1><p class="autor">${autorDe(t)}</p>${puntaje(t, true)}
-    ${botonesEstado(t.id, l?.estado)}<div class="bajo-estado">${bajoEstado(t.id, l)}</div>
+    ${botonesEstado(t.id, l?.estado)}<div class="bajo-estado">${bajoEstado(t.id, l)}</div>${botonesCompra(t.id, l?.compra)}
     ${real ? sinopsisReal(t, d) : `<h2>Contraportada</h2><p class="sinopsis">${esc(t.sinopsis)}</p><p class="nota">Título ficticio, de ejemplo.</p>`}
     <h2>Datos del libro</h2><dl class="datos">${datos.map(([a, b]) => `<dt>${a}</dt><dd>${esc(b)}</dd>`).join('')}</dl>${real && d?.estado === 'listo' ? '<button class="boton-texto" type="button" data-accion="actualizar-ficha" data-foco="actualizar">Actualizar datos</button>' : ''}</div></div>
     ${otros.length ? `<section class="seccion"><div class="rotulo"><h2>Más de ${esc(t.autor)}</h2></div>${deslizable(otros.map((o) => ejemplar(o, null, puntaje(o))), ancho() < 800 ? 122 : 162)}</section>` : ''}<div class="al-pie"></div></article>`;
@@ -666,7 +672,7 @@ async function reemplazar(nueva, texto) {
 function cambiarEstado(clave, estado) {
   const { tituloId, tomo } = partesDe(clave);
   if (biblioteca.lecturas[clave]?.estado === estado) return; // tocar el mismo estado no borra la fecha
-  aplicar({ [clave]: crearLectura(estado) }, `${nombreDe(catalogo.get(tituloId), tomo)}: ${nombreEstado(estado)}`);
+  aplicar({ [clave]: crearLectura(estado, { compra: biblioteca.lecturas[clave]?.compra }) }, `${nombreDe(catalogo.get(tituloId), tomo)}: ${nombreEstado(estado)}`);
 }
 
 function lecturasDeMuestra() {
@@ -691,7 +697,7 @@ function ventanaFecha(clave) {
 function ventanaTomo(t, n) {
   const clave = claveDe(t.id, n);
   const l = biblioteca.lecturas[clave];
-  abrir(`<h2 id="ventana-titulo">${esc(t.titulo)}, tomo ${n}</h2>${botonesEstado(clave, l?.estado)}<div class="bajo-estado">${l ? bajoEstado(clave, l) : ''}</div><button class="boton" style="width:100%;margin-top:10px" type="button" data-accion="cerrar">Cerrar</button>`);
+  abrir(`<h2 id="ventana-titulo">${esc(t.titulo)}, tomo ${n}</h2>${botonesEstado(clave, l?.estado)}<div class="bajo-estado">${l ? bajoEstado(clave, l) : ''}</div>${botonesCompra(clave, l?.compra)}<button class="boton" style="width:100%;margin-top:10px" type="button" data-accion="cerrar">Cerrar</button>`);
 }
 
 function ventanaEstado(clave) {
@@ -700,7 +706,7 @@ function ventanaEstado(clave) {
   if (!t) return;
   if (tomo !== null) { ventanaTomo(t, tomo); return; }
   const l = biblioteca.lecturas[clave];
-  const cuerpo = t.tipo === 'manga' ? '<p>Los mangas se guardan por tomo. Ábrela para marcarlos uno a uno o varios a la vez.</p>' : `<p>${esc(t.autor)}</p>${botonesEstado(clave, l?.estado)}<div class="bajo-estado">${l ? bajoEstado(clave, l) : ''}</div>`;
+  const cuerpo = t.tipo === 'manga' ? '<p>Los mangas se guardan por tomo. Ábrela para marcarlos uno a uno o varios a la vez.</p>' : `<p>${esc(t.autor)}</p>${botonesEstado(clave, l?.estado)}<div class="bajo-estado">${l ? bajoEstado(clave, l) : ''}</div>${botonesCompra(clave, l?.compra)}`;
   abrir(`<h2 id="ventana-titulo">${esc(t.titulo)}</h2>${cuerpo}<div class="acciones" style="margin-top:10px"><a class="boton" href="${enlaceDe(t)}" data-accion="cerrar">${t.tipo === 'manga' ? 'Ver tomos' : 'Ver ficha'}</a><button class="boton" type="button" data-accion="cerrar">Cerrar</button></div>`);
 }
 
@@ -768,6 +774,15 @@ const acciones = {
   cerrar() { ventana.close(); },
   orden() { orden = orden === 'fecha' ? 'titulo' : 'fecha'; dibujar(); },
   estado(b) { ventana.close(); cambiarEstado(b.dataset.clave, b.dataset.estado); },
+  'filtro-compra'(b) { filtroCompra = b.dataset.compra; dibujar(); },
+  compra(b) {
+    ventana.close();
+    const { clave, compra } = b.dataset;
+    const { tituloId, tomo } = partesDe(clave);
+    const antes = biblioteca.lecturas[clave];
+    const nueva = cambiarCompra(antes, compra);
+    aplicar({ [clave]: nueva }, `${nombreDe(catalogo.get(tituloId), tomo)}: ${nueva.compra ? nombreCompra(nueva.compra) : 'sin dato de compra'}${antes ? '' : '. Guardado en Por leer'}`);
+  },
   avanzar(b) {
     const t = catalogo.get(ruta().dato);
     const sig = SIGUIENTE[b.dataset.estado];
@@ -775,7 +790,7 @@ const acciones = {
   },
   tomo(b) { ventanaTomo(catalogo.get(ruta().dato), Number(b.dataset.n)); },
   fecha(b) { ventanaFecha(b.dataset.clave); },
-  'sin-fecha'(b) { ventana.close(); aplicar({ [b.dataset.clave]: crearLectura('leido', { fecha: null }) }, 'Quedó sin fecha'); },
+  'sin-fecha'(b) { ventana.close(); aplicar({ [b.dataset.clave]: crearLectura('leido', { fecha: null, compra: biblioteca.lecturas[b.dataset.clave]?.compra }) }, 'Quedó sin fecha'); },
   quitar(b) {
     ventana.close();
     const { tituloId, tomo } = partesDe(b.dataset.clave);
@@ -823,7 +838,7 @@ document.addEventListener('submit', (e) => {
   if (fecha !== null && (!fechaValida(fecha) || fecha > hoy())) { avisar('La fecha no puede ser futura.'); return; }
   if (f.dataset.accionForm === 'fecha') {
     ventana.close();
-    aplicar({ [f.dataset.clave]: crearLectura('leido', { fecha }) }, fecha ? `Terminado el ${fechaLarga(fecha)}` : 'Quedó sin fecha');
+    aplicar({ [f.dataset.clave]: crearLectura('leido', { fecha, compra: biblioteca.lecturas[f.dataset.clave]?.compra }) }, fecha ? `Terminado el ${fechaLarga(fecha)}` : 'Quedó sin fecha');
     return;
   }
   const r = cambiosPorRango(biblioteca, catalogo.get(ruta().dato), rango.desde, rango.hasta, { fecha });
