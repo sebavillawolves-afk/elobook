@@ -9,6 +9,7 @@ Registro personal de libros y mangas. HTML, CSS y JavaScript, sin framework ni c
 | `app/js/buscador.js` | Sugerencias, búsqueda y "Quizás quisiste decir" |
 | `app/js/openlibrary.js` | Libros de Open Library: orden, duplicados, fichas y autores |
 | `app/js/espanol.js` | Apple Books: contraportada en español, portada y puntaje. Es la primera opción para los tres |
+| `app/js/sagas.js` | Orden de las sagas, con Wikidata |
 | `app/js/descargas.js` y `app/sw.js` | Portadas descargadas y app disponible sin conexión. Un archivo nuevo en `app/js/` debe sumarse a la lista de `sw.js` |
 | `app/js/traductor.js` | Traducción con MyMemory; guarda cada trozo |
 | `app/js/red.js` | Turnos, reintentos y respuestas guardadas (IndexedDB, aparte de la biblioteca) |

@@ -6,7 +6,7 @@ const MAXIMO = 600;
 
 // Todo lo que la app necesita para abrir sin conexión. Una prueba revisa que no falte nada.
 const ARCHIVOS = ['./', 'estilos.css', 'app.webmanifest', 'icono.svg', 'icono-180.png', 'fuentes/schibsted-grotesk-latin.woff2', 'fuentes/schibsted-grotesk-latin-ext.woff2', 'datos/mangas.json',
-  ...['almacen', 'app', 'biblioteca', 'buscador', 'catalogo', 'descargas', 'espanol', 'openlibrary', 'portadas', 'red', 'texto', 'traductor'].map((x) => `js/${x}.js`)];
+  ...['almacen', 'app', 'biblioteca', 'buscador', 'catalogo', 'descargas', 'espanol', 'openlibrary', 'portadas', 'red', 'sagas', 'texto', 'traductor'].map((x) => `js/${x}.js`)];
 
 self.addEventListener('install', (e) => {
   self.skipWaiting();

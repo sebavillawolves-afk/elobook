@@ -158,3 +158,12 @@ test('la compra no depende del estado, se conserva y viaja en el respaldo', () =
   assert.equal(viejo.omitidas, 0);
   assert.ok(Object.values(viejo.biblioteca.lecturas).every((l) => l.compra === null));
 });
+
+test('la biblioteca se puede ordenar por autor y, dentro de cada uno, por título', () => {
+  const b = con(Object.fromEntries(TITULOS.filter((t) => t.tipo === 'libro').map((t) => [t.id, B.crearLectura('leido')])));
+  const r = B.listarSeccion(b, CATALOGO, 'leido', 'autor').map((x) => x.titulo);
+  for (let i = 1; i < r.length; i++) {
+    const d = r[i - 1].autor.localeCompare(r[i].autor, 'es');
+    assert.ok(d < 0 || (d === 0 && r[i - 1].titulo.localeCompare(r[i].titulo, 'es') <= 0));
+  }
+});

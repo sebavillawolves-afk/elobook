@@ -110,6 +110,11 @@ def probar(nav, nombre, opciones):
     for i, e in enumerate(['leyendo', 'porleer', 'leido', 'abandonado']):
         p.goto(URL + '#/biblioteca/' + e); p.wait_for_selector(f'.secciones [data-foco=sec-{e}][aria-current]')
         assert p.locator('.ejemplar').count() == t[i], e
+    p.goto(URL + '#/biblioteca/leido'); p.wait_for_selector('[data-foco=sec-leido][aria-current]')
+    p.select_option('#orden', 'autor'); p.wait_for_selector('.anio')
+    autores = p.locator('.orden h2, .anio').all_inner_texts()
+    assert len(autores) == len(set(autores)) > 2 and p.locator('.ejemplar').count() == t[2], autores
+    foto('por-autor-biblioteca'); sin_desborde(); repisas_bien(); p.select_option('#orden', 'fecha')
     p.wait_for_timeout(7200)
     for r, n in [('', 'inicio'), ('biblioteca/leido', 'biblioteca'), ('explorar', 'explorar'), ('estadisticas', 'estadisticas'), ('serie/ej-espada', 'serie24')]:
         p.goto(URL + '#/' + r); p.wait_for_timeout(150); foto(n); sin_desborde(); repisas_bien()
@@ -156,6 +161,14 @@ def simular(ctx, estado):
                 {'trackName': 'El far adormit', 'artistName': 'Ana Prado', 'trackViewUrl': 'https://books.apple.com/cl/book/id2', 'description': 'La Marina torna al poble.'}] if estado.get('apple') else []})
         if u.path == '/search/authors.json':
             return dar({'docs': [{'key': 'OL8A', 'name': 'Luis Prado', 'readinglog_count': 2, 'work_count': 3, 'top_work': 'Otro'}, {'key': 'OL7A', 'name': 'Ana Prado', 'readinglog_count': 90, 'work_count': 2, 'top_work': 'El faro dormido'}] if 'prado' in q['q'].lower() else []})
+        if h == 'www.wikidata.org' and q.get('list') == 'search':
+            s = q['srsearch']; ids = ['Q1'] if 'P648=OL1W' in s else ['Q1', 'Q11', 'Q13'] if 'P179=Q50' in s else []
+            return dar({'query': {'searchinfo': {'totalhits': len(ids)}, 'search': [{'title': x} for x in ids]}})
+        if h == 'www.wikidata.org' and q.get('action') == 'wbgetentities':
+            v = lambda x: {'rank': 'normal', 'mainsnak': {'datavalue': {'value': x}}}
+            tomo = lambda t, n, ol: {'labels': {'es': {'value': t}}, 'claims': {'P50': [v({'id': 'Q2'})], 'P648': [v(ol)] if ol else [], 'P179': [{**v({'id': 'Q50'}), 'qualifiers': {'P1545': [{'datavalue': {'value': n}}]}}]}}
+            todo = {'Q50': {'labels': {'es': {'value': 'Costa'}}}, 'Q1': tomo('El faro dormido', '2', 'OL1W'), 'Q11': tomo('El puerto', '1', 'OL2W'), 'Q13': tomo('La marea & el <fin>', '3', None)}
+            return dar({'entities': {x: todo[x] for x in q['ids'].split('|')}})
         if h == 'www.wikidata.org':
             return dar({'claims': {'P648': [{'mainsnak': {'datavalue': {'value': 'OL1W' if q.get('entity') == 'Q1' else 'OL7A'}}}]}})
         if h == 'api.mymemory.translated.net':
@@ -279,6 +292,12 @@ def probar_mejoras(nav, nombre, opciones):
     assert 'mzstatic' in p.locator('.libro-tapa img').get_attribute('src')
     assert p.locator('.sinopsis').evaluate('e => getComputedStyle(e).textAlign') == 'justify' and veces('mymemory') == 0
     assert len([x for x in estado['pedidos'] if 'covers' not in x and 'mzstatic' not in x]) == n, 'la ficha descargada volvió a pedir datos'
+    # Saga: antes y después, en orden, también sin conexión
+    p.wait_for_selector('.saga'); saga = p.locator('.saga').inner_text()
+    assert saga.index('Libro 2 de la saga Costa') < saga.index('Antes de este') < saga.index('El puerto') < saga.index('Después de este') < saga.index('La marea & el <fin>'), saga
+    assert p.locator('.saga a:text-is("El puerto")').get_attribute('href') == '#/libro/ol-OL2W'
+    assert p.evaluate('document.documentElement.scrollWidth <= innerWidth')
+    p.locator('.saga').scroll_into_view_if_needed(); foto('saga')
     foto('contraportada'); estado['caidas'] = False
     p.locator('.autor a').click(); p.wait_for_selector('h1:text-is("Libros de Ana Prado")')
     p.goto(URL + '#/'); p.wait_for_selector('.ejemplar'); assert p.locator('.repisa').evaluate("e => getComputedStyle(e, '::before').display") == 'none'; foto('inicio-real')

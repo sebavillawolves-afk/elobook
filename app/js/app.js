@@ -8,6 +8,7 @@ import { adelanto, clavesApple, fichaApple, libroApple, listaApple, mejorar, mis
 import { conservar, descargarPortadas, prepararDescargas } from './descargas.js';
 import { empiezaCon, huella, norm, recortar } from './texto.js';
 import { traducir } from './traductor.js';
+import { sagaDe } from './sagas.js';
 import { guardarCache, leerCache, limpiarCache, olvidar, recordar } from './red.js';
 
 const $ = (s) => document.querySelector(s);
@@ -21,6 +22,7 @@ let filtroCompra = ''; // '', comprado o porcomprar; se mantiene al cambiar de s
 // Títulos reales: lo visto en esta visita (vistos), la ficha completa (detalles) y lo guardado.
 const vistos = new Map();
 const detalles = new Map();
+const sagas = new Map(); // id del libro -> su saga, null si no tiene, o undefined mientras se busca
 const catalogo = { get: (id) => CATALOGO.get(id) ?? detalles.get(id)?.t ?? biblioteca.fichas[id] ?? vistos.get(id) };
 const esReal = (t) => !t.id.startsWith('ej-');
 const esFichaDeLibro = (id) => /^(ol-OL\d+W|ap-\d{1,15})$/.test(id);
@@ -126,15 +128,15 @@ function verBiblioteca(estado) {
   } else {
     const grupos = new Map();
     for (const x of lista) {
-      const g = estado === 'leido' && orden === 'fecha' ? (x.lectura.fecha?.slice(0, 4) ?? 'Sin fecha') : '';
+      const g = orden === 'autor' ? x.titulo.autor : estado === 'leido' && orden === 'fecha' ? (x.lectura.fecha?.slice(0, 4) ?? 'Sin fecha') : '';
       if (!grupos.has(g)) grupos.set(g, []);
       grupos.get(g).push(x);
     }
     const conTitulo = ancho() >= 800;
     const nombres = [...grupos.keys()];
-    const primero = nombres[0] ? `<h2>${nombres[0]}</h2>` : `<span>${orden === 'titulo' ? 'Por título' : 'Más recientes'}</span>`;
-    cuerpo = `<div class="orden">${primero}<button class="boton-texto" type="button" data-accion="orden" data-foco="orden">${orden === 'fecha' ? 'Ordenar por título' : 'Ordenar por fecha'}</button></div>`
-      + nombres.map((g, i) => `<div class="grupo">${i ? `<h2 class="anio">${g}</h2>` : ''}${repisas(grupos.get(g).map((x) => ejemplar(x.titulo, x.tomo, puntaje(x.titulo) + (estado === 'leido' ? `<small>${x.lectura.fecha ? diaMes(x.lectura.fecha) : 'Sin fecha'}</small>` : '') + (x.lectura.compra ? `<small>${nombreCompra(x.lectura.compra)}</small>` : ''), { conTitulo })), columnas(5))}</div>`).join('');
+    const primero = nombres[0] ? `<h2>${esc(nombres[0])}</h2>` : `<span>${orden === 'titulo' ? 'Por título' : 'Más recientes'}</span>`;
+    cuerpo = `<div class="orden">${primero}<label>Ordenar por <select class="campo" id="orden" data-foco="orden">${[['fecha', 'fecha'], ['titulo', 'título'], ['autor', 'autor']].map(([id, n]) => `<option value="${id}" ${orden === id ? 'selected' : ''}>${n}</option>`).join('')}</select></label></div>`
+      + nombres.map((g, i) => `<div class="grupo">${i ? `<h2 class="anio">${esc(g)}</h2>` : ''}${repisas(grupos.get(g).map((x) => ejemplar(x.titulo, x.tomo, puntaje(x.titulo) + (estado === 'leido' ? `<small>${x.lectura.fecha ? diaMes(x.lectura.fecha) : 'Sin fecha'}</small>` : '') + (x.lectura.compra ? `<small>${nombreCompra(x.lectura.compra)}</small>` : ''), { conTitulo })), columnas(5))}</div>`).join('');
   }
   return `<h1 class="titulo-pantalla">Mi biblioteca</h1><nav class="secciones" aria-label="Secciones">${botones}</nav>${todas.length ? `<div class="filtro-compra" role="group" aria-label="Filtrar por compra">${filtro}</div>` : ''}${cuerpo}
     <div class="al-pie"><p class="nota">Cada libro y cada tomo de manga suma 1. El puntaje es el promedio de los lectores de Apple Books o, si tiene pocos votos ahí, de Open Library; en los mangas, es el de la serie. En los títulos de ejemplo es ficticio.</p><a class="boton-texto" href="#/respaldo">Exportar o importar respaldo</a></div>`;
@@ -152,6 +154,28 @@ function bajoEstado(clave, l) {
 
 const enParrafos = (s) => s.split('\n\n').map((p) => `<p>${esc(p)}</p>`).join('');
 const aparte = 'target="_blank" rel="noopener noreferrer"';
+// Lugar del libro en su saga: los de antes y los de después, en orden.
+function bloqueSaga(t) {
+  const s = sagas.get(t.id);
+  if (!s) return '';
+  const fila = (x) => {
+    const estado = x.id && biblioteca.lecturas[x.id]?.estado;
+    return `<li><span class="numero-saga">${x.numero === null ? '' : String(x.numero).replace('.', ',')}</span><span><a href="${esc(x.id ? `#/libro/${x.id}` : `#/buscar/${encodeURIComponent(`${x.titulo} ${t.autor}`)}`)}">${esc(x.titulo)}</a>${estado ? ` <small>${nombreEstado(estado)}</small>` : ''}</span></li>`;
+  };
+  const grupo = (titulo, libros, vacio) => `<h3>${titulo}</h3>${libros.length ? `<ol>${libros.map(fila).join('')}</ol>` : `<p class="nota">${vacio}</p>`}`;
+  return `<section class="saga" aria-label="Orden de lectura"><p><b>${s.porNumero ? `Libro ${String(s.numero).replace('.', ',')} de la saga` : 'Parte de la saga'} ${esc(s.nombre)}</b></p>
+    ${grupo('Antes de este', s.antes, 'Ninguno: la saga empieza aquí.')}${grupo('Después de este', s.despues, 'Ninguno registrado.')}
+    <p class="nota">${s.porNumero ? 'Orden' : 'Orden por fecha de publicación,'} según <a href="https://www.wikidata.org/wiki/${s.wikidata}" ${aparte}>Wikidata</a>. Puede faltar algún título.</p></section>`;
+}
+const sagaLista = (id) => { if (detalles.get(id)?.estado === 'listo' && !sagas.has(id)) cargarSaga(detalles.get(id).t); };
+async function cargarSaga(t) {
+  sagas.set(t.id, undefined);
+  try {
+    const s = await sagaDe(t);
+    sagas.set(t.id, s);
+    if (s && ruta().pantalla === 'libro' && ruta().dato === t.id) dibujar();
+  } catch (e) { console.warn(e); } // se vuelve a intentar al abrir la app de nuevo
+}
 function sinopsisReal(t, d) {
   const verOriginal = d?.verOriginal && d.original;
   const texto = verOriginal ? d.original : t.sinopsis || d?.original;
@@ -168,7 +192,7 @@ function sinopsisReal(t, d) {
   else if (d?.estado === 'falla') cuerpo = `<p class="nota">${deApple(t) ? 'Apple Books' : 'Open Library'} no responde ahora, así que faltan datos. Puedes guardar el libro igual.</p><button class="boton-texto" type="button" data-accion="reintentar-ficha" data-foco="reintentar">Reintentar</button>`;
   else cuerpo = '<p class="nota">No encontramos una sinopsis de este libro.</p>';
   const creditoApple = texto && t.enlace ? `<p class="nota">Texto de la editorial. <a href="${esc(t.enlace)}" ${aparte}>Ver en Apple Books</a></p>` : '';
-  return `<h2>${creditoApple ? 'Contraportada' : 'Sinopsis'}</h2>${cuerpo}${notas.length ? `<p class="nota">${notas.join(' ')}</p>` : ''}${creditoApple}${deApple(t) ? `<p class="nota">No encontramos este libro en Open Library. Los datos son de <a href="${esc(t.enlace ?? 'https://books.apple.com/cl')}" ${aparte}>Apple Books</a>, que no informa las páginas.</p>` : `<p class="nota">${t.votosDe && t.enlace ? 'Portada y puntaje de Apple Books. ' : t.votosDe ? 'Puntaje de Apple Books. ' : ''}${t.votosDe ? 'Otros datos' : 'Fuente de los datos, la portada y el puntaje'}: <a href="${esc(enlaceOL(t.id))}" ${aparte}>Open Library</a></p>`}`;
+  return `<h2>${creditoApple ? 'Contraportada' : 'Sinopsis'}</h2>${cuerpo}${notas.length ? `<p class="nota">${notas.join(' ')}</p>` : ''}${creditoApple}${bloqueSaga(t)}${deApple(t) ? `<p class="nota">No encontramos este libro en Open Library. Los datos son de <a href="${esc(t.enlace ?? 'https://books.apple.com/cl')}" ${aparte}>Apple Books</a>, que no informa las páginas.</p>` : `<p class="nota">${t.votosDe && t.enlace ? 'Portada y puntaje de Apple Books. ' : t.votosDe ? 'Puntaje de Apple Books. ' : ''}${t.votosDe ? 'Otros datos' : 'Fuente de los datos, la portada y el puntaje'}: <a href="${esc(enlaceOL(t.id))}" ${aparte}>Open Library</a></p>`}`;
 }
 
 function verLibro(t) {
@@ -264,6 +288,7 @@ function dibujar({ nueva = false, regreso = false } = {}) {
   if (pantalla === 'buscar') { pintarBusqueda(); if (cursor !== null) $('#q').setSelectionRange(cursor, cursor); }
   if (t && esReal(t)) colorear(t);
   if (pantalla === 'libro' && esFichaDeLibro(dato) && !detalles.has(dato)) cargarFicha(dato);
+  if (pantalla === 'libro' && esFichaDeLibro(dato)) sagaLista(dato);
   if (pantalla === 'obra' && nueva) abrirObra(dato, extra);
 }
 
@@ -657,7 +682,7 @@ async function aplicar(cambios, texto, fichas = {}) {
 function descargar(claves = []) {
   conservar();
   descargarPortadas(Object.values(biblioteca.fichas));
-  for (const id of new Set(claves.map((c) => partesDe(c).tituloId))) if (esFichaDeLibro(id) && biblioteca.fichas[id] && !detalles.has(id)) cargarFicha(id);
+  for (const id of new Set(claves.map((c) => partesDe(c).tituloId))) if (esFichaDeLibro(id) && biblioteca.fichas[id] && !detalles.has(id)) cargarFicha(id).then(() => sagaLista(id));
 }
 async function reemplazar(nueva, texto) {
   const antes = biblioteca;
@@ -762,9 +787,10 @@ const acciones = {
   async 'actualizar-ficha'() {
     const id = ruta().dato;
     const t = catalogo.get(id);
-    await Promise.all([`ficha2:${id}`, `ol:detalle:${id}`, `ol:libro:${id}`, ...clavesApple(t)].map(olvidar));
+    await Promise.all([`ficha2:${id}`, `saga:${id}`, `ol:detalle:${id}`, `ol:libro:${id}`, ...clavesApple(t)].map(olvidar));
     vistos.delete(id);
     detalles.delete(id);
+    sagas.delete(id);
     dibujar();
   },
   'reintentar-ficha'() { detalles.delete(ruta().dato); dibujar(); },
@@ -772,7 +798,6 @@ const acciones = {
   saltar(_, e) { e.preventDefault(); principal.focus(); },
   volver() { if (history.state?.interna) history.back(); else location.hash = '#/biblioteca'; },
   cerrar() { ventana.close(); },
-  orden() { orden = orden === 'fecha' ? 'titulo' : 'fecha'; dibujar(); },
   estado(b) { ventana.close(); cambiarEstado(b.dataset.clave, b.dataset.estado); },
   'filtro-compra'(b) { filtroCompra = b.dataset.compra; dibujar(); },
   compra(b) {
@@ -848,6 +873,7 @@ document.addEventListener('submit', (e) => {
 });
 
 document.addEventListener('change', async (e) => {
+  if (e.target.id === 'orden') { orden = e.target.value; dibujar(); return; }
   const f = e.target.form;
   if (f?.dataset.accionForm === 'rango') {
     rango = { ...rango, desde: Number(f.elements.desde.value), hasta: Number(f.elements.hasta.value), fecha: f.elements.fecha.value };

@@ -111,7 +111,7 @@ export function resumenSerie(biblioteca, serie) {
   return t;
 }
 
-// Lecturas de una sección, unidas a su título. orden: "fecha" o "titulo".
+// Lecturas de una sección, unidas a su título. orden: "fecha", "titulo" o "autor".
 export function listarSeccion(biblioteca, catalogo, estado, orden = 'fecha') {
   const lista = [];
   for (const [clave, lectura] of Object.entries(biblioteca.lecturas)) {
@@ -122,6 +122,7 @@ export function listarSeccion(biblioteca, catalogo, estado, orden = 'fecha') {
   }
   const porTitulo = (x, y) => x.titulo.titulo.localeCompare(y.titulo.titulo, 'es') || (x.tomo ?? 0) - (y.tomo ?? 0);
   if (orden === 'titulo') return lista.sort(porTitulo);
+  if (orden === 'autor') return lista.sort((x, y) => x.titulo.autor.localeCompare(y.titulo.autor, 'es') || porTitulo(x, y));
   return lista.sort((x, y) => {
     if (estado === 'leido') {
       const d = (y.lectura.fecha ?? '').localeCompare(x.lectura.fecha ?? '');
